@@ -5,7 +5,13 @@ import { useAuth } from '../lib/auth'
 import { syncEnabled } from '../lib/supabase'
 import { useExplain, useSettings } from '../lib/settings'
 
-type Ping = { ok: boolean; aiKeyConfigured: boolean } | null
+// Mirrors AICheck in api/_lib/ai.ts (kept separate so no server code reaches the browser).
+type AICheck =
+  | { live: true; provider: string; model: string; ms: number }
+  | { live: false; provider: string | null; model: string | null; error: string }
+type Ping = { ok: boolean; ai: AICheck } | null
+
+const PROVIDER_NAMES: Record<string, string> = { octa: 'OCTA', anthropic: 'Anthropic' }
 
 export default function Home() {
   const { session } = useAuth()
@@ -64,10 +70,10 @@ export default function Home() {
           detail={ping === 'offline' ? 'Run "vercel dev" locally, or deploy to Vercel.' : 'The /api functions answer.'}
         />
         <StatusRow
-          label="AI key set on the server"
-          ok={ping !== null && ping !== 'offline' && ping.aiKeyConfigured}
+          label="AI answers"
+          ok={ping !== null && ping !== 'offline' && ping.ai.live}
           pending={ping === null}
-          detail="ANTHROPIC_API_KEY in Vercel environment variables (never in the app code)."
+          detail={aiDetail(ping)}
         />
         <StatusRow
           label="Sync between laptop and phone"
@@ -84,6 +90,15 @@ export default function Home() {
       </section>
     </div>
   )
+}
+
+function aiDetail(ping: Ping | 'offline'): string {
+  if (ping === null) return 'Asking the AI for a one-word reply…'
+  if (ping === 'offline') return 'Needs the server first: run "vercel dev" locally, or deploy to Vercel.'
+  const { ai } = ping
+  if (!ai.live) return ai.error
+  const via = PROVIDER_NAMES[ai.provider] ?? ai.provider
+  return `${ai.model} via ${via} replied in ${(ai.ms / 1000).toFixed(1)} s.`
 }
 
 function StatusRow(props: { label: string; ok: boolean; pending?: boolean; detail: string; last?: boolean }) {
