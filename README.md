@@ -49,7 +49,7 @@ git push -u origin main
 1. Sign up at https://supabase.com and create a project. Pick the **Southeast Asia (Singapore)** region; save the database password somewhere safe.
 2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, then **Run**. This creates your tables with row-level security.
 3. Copy the two values Supabase gives you. They now live on different pages:
-   - **Settings → Data API** → **Project URL** (looks like `https://abcdefghijklm.supabase.co`). Shortcut: it is also the `<ref>` in your dashboard address, as `https://<ref>.supabase.co`.
+   - **Settings → Data API** → **Project URL**. Copy only up to `.supabase.co` (like `https://abcdefghijklm.supabase.co`); leave off any `/rest/v1/` after it. Shortcut: it is also the `<ref>` in your dashboard address, as `https://<ref>.supabase.co`.
    - **Settings → API Keys** → the **publishable** key, starting `sb_publishable_` (older projects call it the anon key).
    - Faster still: the **Connect** button at the top of the dashboard shows both, already written as env vars.
 4. In the project folder: `cp .env.example .env.local`, then paste the two values into `.env.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
@@ -116,7 +116,8 @@ Settings → **Sign in** → enter your email → open the link from the email *
 | `src/lib/settings.tsx` | Exam, explanation language (English / Indonesian), daily goal |
 | `src/lib/auth.tsx`, `src/lib/supabase.ts` | Email sign-in and the database client |
 | `src/index.css` | Design tokens from the green revamp |
-| `api/ping.ts` | First server function; checks the AI key is set without exposing it |
+| `api/ping.ts` | First server function; makes one tiny real AI request so Setup check proves the key works |
+| `api/_lib/ai.ts` | Picks the AI provider (OCTA or Anthropic) from env vars; every AI call goes through it |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
 ## Next phases
