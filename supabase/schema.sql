@@ -1,0 +1,52 @@
+-- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
+-- Every table has row-level security, so each signed-in person sees only their own rows.
+
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  exam text not null default 'IELTS',
+  explain_lang text not null default 'en' check (explain_lang in ('en', 'id')),
+  daily_minutes int not null default 20,
+  target_band numeric(2, 1),
+  test_date date,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.attempts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  exam text not null default 'IELTS',
+  section text not null check (section in ('reading', 'listening', 'writing', 'speaking', 'talk')),
+  task_type text not null,
+  prompt jsonb,          -- the question or task the AI generated
+  answer jsonb,          -- your answer, essay text or transcript
+  feedback jsonb,        -- scores and comments from the AI
+  band numeric(2, 1),
+  status text not null default 'draft' check (status in ('draft', 'grading', 'done', 'failed')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.saved_words (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  word text not null,
+  meaning text,
+  example text,
+  source text,           -- e.g. 'Reading · Cities and Heat'
+  due_at timestamptz not null default now(),
+  interval_days int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.attempts enable row level security;
+alter table public.saved_words enable row level security;
+
+create policy "own profile" on public.profiles
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own attempts" on public.attempts
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own words" on public.saved_words
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create index if not exists attempts_user_created on public.attempts (user_id, created_at desc);
+create index if not exists words_user_due on public.saved_words (user_id, due_at);

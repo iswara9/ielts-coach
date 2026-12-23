@@ -1,0 +1,110 @@
+# IELTS Coach: phase 1 setup
+
+A personal IELTS and everyday-English practice app. It runs in the browser on your MacBook and installs on your Android phone (a PWA). Progress syncs between them through Supabase.
+
+At the end of phase 1 you have the app online with the green design, the five tabs, Settings (Indonesian explanations, daily goal), sign-in, and a **Setup check** on Home that turns green as each step below is done.
+
+Plan about one evening. Steps 3–5 are account sign-ups; they are free except the Claude API, which you pay per use.
+
+---
+
+## 1. Tools on your MacBook
+
+| Tool | Check in Terminal | Get it |
+| --- | --- | --- |
+| Node.js 20 or newer | `node -v` | https://nodejs.org (LTS) |
+| Git | `git --version` | macOS asks to install it the first time you run `git` |
+| VS Code | — | https://code.visualstudio.com |
+
+## 2. Run the app locally
+
+```bash
+cd ~/Projects            # or wherever you keep projects
+unzip ~/Downloads/ielts-coach.zip
+cd ielts-coach
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. You should see Home with one green tick in Setup check. The other three ticks come from the next steps.
+
+## 3. Put the code on GitHub
+
+1. On github.com, create a **private** repository named `ielts-coach` (no README).
+2. In Terminal, inside the project folder:
+
+```bash
+git init
+git add .
+git commit -m "Phase 1: app shell"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/ielts-coach.git
+git push -u origin main
+```
+
+`.env.local` is in `.gitignore`, so your keys never go to GitHub.
+
+## 4. Supabase (sync between laptop and phone)
+
+1. Sign up at https://supabase.com and create a project. Pick the **Southeast Asia (Singapore)** region; save the database password somewhere safe.
+2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, then **Run**. This creates your tables with row-level security.
+3. **Project Settings → API Keys**: copy the project URL and the **publishable** key (older projects call it the anon key).
+4. In the project folder: `cp .env.example .env.local`, then paste the two values into `.env.local`.
+5. **Authentication → URL Configuration**: set Site URL to your Vercel address (step 5), and add `http://localhost:5173` under Redirect URLs.
+
+Restart `npm run dev`. Settings now shows "Sign in to sync laptop and phone".
+
+## 5. Claude API key
+
+1. Sign in at https://console.anthropic.com, add billing, and create an API key.
+2. Under **Limits**, set a monthly spend limit (for example USD 10) so a mistake can't run up a bill.
+3. Keep the key for step 6. It goes only into Vercel (and `.env.local` if you run `vercel dev`), never into the app code.
+
+## 6. Deploy on Vercel
+
+1. Sign up at https://vercel.com with your GitHub account.
+2. **Add New → Project**, import `ielts-coach`. Vercel detects Vite; keep the defaults.
+3. Before deploying, add **Environment Variables**:
+   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (same as `.env.local`)
+   - `ANTHROPIC_API_KEY` (from step 5)
+4. **Deploy**. You get an address like `https://ielts-coach-xxxx.vercel.app`. Put it in Supabase as Site URL (step 4.5).
+
+From now on, every `git push` redeploys automatically.
+
+Optional, to run the `/api` functions on your MacBook too: `npm i -g vercel`, then `vercel link` and `vercel dev` (instead of `npm run dev`).
+
+## 7. Install on your Android phone
+
+1. Open the Vercel address in **Chrome** on the phone.
+2. Menu (⋮) → **Install app** (or **Add to Home screen**).
+3. Open IELTS Coach from the home screen: it runs full screen with the green bar.
+
+## 8. Sign in on both devices
+
+Settings → **Sign in** → enter your email → open the link from the email **on the same device**. Do it once on the laptop and once on the phone with the same email. Home's Setup check should now show four green ticks.
+
+---
+
+## Project map
+
+| Path | What it is |
+| --- | --- |
+| `src/components/Layout.tsx` | Bottom tabs on phone, sidebar on laptop |
+| `src/pages/` | Home, Practice, Settings, Sign-in; Talk, Vocabulary, Progress are placeholders |
+| `src/lib/settings.tsx` | Exam, explanation language (English / Indonesian), daily goal |
+| `src/lib/auth.tsx`, `src/lib/supabase.ts` | Email sign-in and the database client |
+| `src/index.css` | Design tokens from the green revamp |
+| `api/ping.ts` | First server function; checks the AI key is set without exposing it |
+| `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
+
+## Next phases
+
+| Phase | What |
+| --- | --- |
+| 2 | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
+| 3 | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
+| 4 | Reading sets |
+| 5 | Vocabulary flashcards and Progress charts |
+| 6 | Listening with text-to-speech |
+| 7 | Speaking, Talk role-play, shadowing and pronunciation |
+| 8 | Full mock test |

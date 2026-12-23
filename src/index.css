@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Design tokens from the green revamp (see the prerequisites doc, UI design) */
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-brand: #0B5B48;
+  --color-brand-dark: #084537;
+  --color-mint: #E3F4EE;
+  --color-mint-strong: #CDEBE1;
+  --color-ink: #1A1D21;
+  --color-muted: #5B6470;
+  --color-line: #E4E7EC;
+  --color-good: #157A42;
+  --color-warn: #E0A100;
+  --color-bad: #D93C3C;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
