@@ -48,17 +48,37 @@ git push -u origin main
 
 1. Sign up at https://supabase.com and create a project. Pick the **Southeast Asia (Singapore)** region; save the database password somewhere safe.
 2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, then **Run**. This creates your tables with row-level security.
-3. **Project Settings → API Keys**: copy the project URL and the **publishable** key (older projects call it the anon key).
-4. In the project folder: `cp .env.example .env.local`, then paste the two values into `.env.local`.
+3. Copy the two values Supabase gives you. They now live on different pages:
+   - **Settings → Data API** → **Project URL** (looks like `https://abcdefghijklm.supabase.co`). Shortcut: it is also the `<ref>` in your dashboard address, as `https://<ref>.supabase.co`.
+   - **Settings → API Keys** → the **publishable** key, starting `sb_publishable_` (older projects call it the anon key).
+   - Faster still: the **Connect** button at the top of the dashboard shows both, already written as env vars.
+4. In the project folder: `cp .env.example .env.local`, then paste the two values into `.env.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 5. **Authentication → URL Configuration**: set Site URL to your Vercel address (step 5), and add `http://localhost:5173` under Redirect URLs.
 
 Restart `npm run dev`. Settings now shows "Sign in to sync laptop and phone".
 
-## 5. Claude API key
+## 5. AI key
 
-1. Sign in at https://console.anthropic.com, add billing, and create an API key.
+Two ways to pay for the AI. Pick one; you do not need both.
+
+**Option A — OCTA by Telkomsel (pay in rupiah, no credit card).**
+
+1. Sign in at https://octa.telkomsel.com with your Telkomsel number and the SMS code.
+2. Buy a token package in the MyTelkomsel app. Basic is Rp100,000 for 100,000 OCTA Tokens, which is about five months of daily practice.
+3. Under **View all models**, attach `claude-sonnet-5-5` to a key. One key can hold five models.
+4. Copy the **Base URL**, the **API key** and the **model ID** into `.env.local` as `OCTA_BASE_URL`, `OCTA_API_KEY` and `OCTA_MODEL`.
+
+OCTA speaks the Anthropic API directly, so the app uses the normal Anthropic client with the Base URL pointed at OCTA. Moving to option B later is a change of environment variables, not of code.
+
+**Option B — Anthropic Console (pay in US dollars by card).**
+
+1. Sign in at https://platform.claude.com, add billing, and create an API key.
 2. Under **Limits**, set a monthly spend limit (for example USD 10) so a mistake can't run up a bill.
-3. Keep the key for step 6. It goes only into Vercel (and `.env.local` if you run `vercel dev`), never into the app code.
+3. Put it in `.env.local` as `ANTHROPIC_API_KEY` and leave the OCTA values empty.
+
+Note: a Claude Pro or Max subscription does **not** include API access. The API is billed separately either way.
+
+The key goes only into `.env.local` and into Vercel (step 6), never into the app code. `.env.local` is in `.gitignore`, so it stays off GitHub.
 
 ## 6. Deploy on Vercel
 
@@ -66,7 +86,9 @@ Restart `npm run dev`. Settings now shows "Sign in to sync laptop and phone".
 2. **Add New → Project**, import `ielts-coach`. Vercel detects Vite; keep the defaults.
 3. Before deploying, add **Environment Variables**:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (same as `.env.local`)
-   - `ANTHROPIC_API_KEY` (from step 5)
+   - from step 5, either `OCTA_BASE_URL` + `OCTA_API_KEY` + `OCTA_MODEL`, or `ANTHROPIC_API_KEY`
+
+   Copy them exactly as they are in `.env.local`. Miss these and the app works on your laptop but fails on your phone.
 4. **Deploy**. You get an address like `https://ielts-coach-xxxx.vercel.app`. Put it in Supabase as Site URL (step 4.5).
 
 From now on, every `git push` redeploys automatically.
