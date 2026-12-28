@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowIcon, GearIcon } from '../components/Icons'
 import { useAuth } from '../lib/auth'
 import { syncEnabled } from '../lib/supabase'
+import { daysUntil } from '../lib/profile'
 import { useExplain, useSettings } from '../lib/settings'
 
 // Mirrors AICheck in api/_lib/ai.ts (kept separate so no server code reaches the browser).
@@ -16,7 +17,7 @@ const PROVIDER_NAMES: Record<string, string> = { octa: 'OCTA', anthropic: 'Anthr
 export default function Home() {
   const { session } = useAuth()
   const explain = useExplain()
-  const { dailyMinutes } = useSettings()
+  const { dailyMinutes, targetBand, testDate, sync, syncError } = useSettings()
   const [ping, setPing] = useState<Ping | 'offline'>(null)
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export default function Home() {
         <div>
           <p className="text-sm text-muted">{today}</p>
           <h1 className="mt-1 text-[26px] leading-tight font-bold">Ready for {dailyMinutes} minutes?</h1>
+          {goalLine(targetBand, testDate) && <p className="mt-1 text-sm font-semibold text-brand">{goalLine(targetBand, testDate)}</p>}
         </div>
         <Link to="/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-mint">
           <GearIcon />
@@ -77,19 +79,32 @@ export default function Home() {
         />
         <StatusRow
           label="Sync between laptop and phone"
-          ok={syncEnabled && !!session}
+          ok={syncEnabled && !!session && sync === 'saved'}
+          pending={!!session && sync === 'syncing'}
           detail={
             !syncEnabled
               ? 'Add the Supabase URL and publishable key to .env.local.'
-              : session
-                ? `Signed in as ${session.user.email}`
-                : 'Sign in from Settings to turn on sync.'
+              : !session
+                ? 'Sign in from Settings to turn on sync.'
+                : sync === 'error'
+                  ? (syncError ?? 'Signed in, but saving settings failed.')
+                  : `Signed in as ${session.user.email}. Settings are saved to your account.`
           }
           last
         />
       </section>
     </div>
   )
+}
+
+function goalLine(band: number | null, date: string | null): string | null {
+  const parts: string[] = []
+  if (band !== null) parts.push(`Target band ${band.toFixed(1)}`)
+  if (date) {
+    const d = daysUntil(date)
+    parts.push(d > 1 ? `${d} days to your test` : d === 1 ? 'Your test is tomorrow' : d === 0 ? 'Test day. Good luck!' : 'Test date passed: update it in Settings')
+  }
+  return parts.length ? parts.join(' · ') : null
 }
 
 function aiDetail(ping: Ping | 'offline'): string {

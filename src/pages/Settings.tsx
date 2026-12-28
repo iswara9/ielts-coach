@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { useSettings, type ExplainLang } from '../lib/settings'
+import { ExplainLangField, TargetBandField, TestDateField } from '../components/SettingFields'
+import { useSettings } from '../lib/settings'
 import { syncEnabled } from '../lib/supabase'
 
 export default function Settings() {
-  const { explainLang, dailyMinutes, update } = useSettings()
+  const { explainLang, dailyMinutes, targetBand, testDate, sync, syncError, update } = useSettings()
   const { session, signOut } = useAuth()
 
   return (
@@ -22,26 +23,16 @@ export default function Settings() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 border-b border-line pb-5">
-        <h2 id="lang-label" className="text-base font-semibold">Explanation language</h2>
-        <p className="text-[13px] text-muted">Questions stay in English. Feedback and explanations can be in Indonesian.</p>
-        <div role="radiogroup" aria-labelledby="lang-label" className="grid grid-cols-2 gap-1 rounded-xl bg-[#E9ECF1] p-1">
-          {([
-            ['en', 'English'],
-            ['id', 'Bahasa Indonesia'],
-          ] as [ExplainLang, string][]).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={explainLang === value}
-              onClick={() => update({ explainLang: value })}
-              className={`h-10 rounded-lg text-sm font-semibold ${explainLang === value ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <section className="border-b border-line pb-5">
+        <TargetBandField value={targetBand} onChange={(v) => update({ targetBand: v })} />
+      </section>
+
+      <section className="border-b border-line pb-5">
+        <TestDateField value={testDate} onChange={(v) => update({ testDate: v })} />
+      </section>
+
+      <section className="border-b border-line pb-5">
+        <ExplainLangField value={explainLang} onChange={(v) => update({ explainLang: v })} />
       </section>
 
       <section className="flex flex-col gap-2 border-b border-line pb-5">
@@ -67,12 +58,19 @@ export default function Settings() {
           <p className="text-[13px] text-muted">Sync is off: add the Supabase keys to .env.local (see README, step 4).</p>
         )}
         {syncEnabled && session && (
-          <div className="flex items-center justify-between">
-            <p className="text-sm">Signed in as <strong>{session.user.email}</strong></p>
-            <button type="button" onClick={signOut} className="h-10 rounded-xl border border-line px-4 text-sm font-semibold">
-              Sign out
-            </button>
-          </div>
+          <>
+            <div className="flex items-center justify-between">
+              <p className="text-sm">Signed in as <strong>{session.user.email}</strong></p>
+              <button type="button" onClick={signOut} className="h-10 rounded-xl border border-line px-4 text-sm font-semibold">
+                Sign out
+              </button>
+            </div>
+            <p role="status" className={`text-[13px] ${sync === 'error' ? 'text-bad' : 'text-muted'}`}>
+              {sync === 'syncing' && 'Saving…'}
+              {sync === 'saved' && '✓ Saved to your account. Your other devices pick it up when you open them.'}
+              {sync === 'error' && (syncError ?? 'Could not save. It will retry when you next open the app.')}
+            </p>
+          </>
         )}
         {syncEnabled && !session && (
           <Link to="/sign-in" className="flex h-12 items-center justify-center rounded-xl bg-brand text-[15px] font-semibold text-white">

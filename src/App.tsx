@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Practice from './pages/Practice'
 import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
+import Welcome from './pages/Welcome'
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
       <SettingsProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="welcome" element={<Welcome />} />
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="practice" element={<Practice />} />

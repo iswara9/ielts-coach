@@ -1,4 +1,4 @@
--- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
+-- Run in Supabase: Dashboard > SQL Editor > New query > paste > Run. Safe to run again.
 -- Every table has row-level security, so each signed-in person sees only their own rows.
 
 create table if not exists public.profiles (
@@ -41,10 +41,18 @@ alter table public.profiles enable row level security;
 alter table public.attempts enable row level security;
 alter table public.saved_words enable row level security;
 
+-- Newer Supabase projects no longer expose new tables to the API automatically.
+-- Signed-in users get table access here; the policies below still limit them to their own rows.
+-- Signed-out visitors (the anon role) get nothing. Safe to run again.
+grant select, insert, update, delete on public.profiles, public.attempts, public.saved_words to authenticated;
+
+drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own attempts" on public.attempts;
 create policy "own attempts" on public.attempts
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own words" on public.saved_words;
 create policy "own words" on public.saved_words
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 

@@ -47,7 +47,7 @@ git push -u origin main
 ## 4. Supabase (sync between laptop and phone)
 
 1. Sign up at https://supabase.com and create a project. Pick the **Southeast Asia (Singapore)** region; save the database password somewhere safe.
-2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, then **Run**. This creates your tables with row-level security.
+2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, then **Run**. This creates your tables with row-level security and lets signed-in users reach them. It is safe to run again whenever the file changes.
 3. Copy the two values Supabase gives you. They now live on different pages:
    - **Settings → Data API** → **Project URL**. Copy only up to `.supabase.co` (like `https://abcdefghijklm.supabase.co`); leave off any `/rest/v1/` after it. Shortcut: it is also the `<ref>` in your dashboard address, as `https://<ref>.supabase.co`.
    - **Settings → API Keys** → the **publishable** key, starting `sb_publishable_` (older projects call it the anon key).
@@ -107,13 +107,28 @@ Settings → **Sign in** → enter your email → open the link from the email *
 
 ---
 
+## Phase 2: settings shared between devices
+
+One step in Supabase, then deploy:
+
+1. **SQL Editor → New query**: paste all of `supabase/schema.sql` again, then **Run**. Newer Supabase projects don't expose tables to signed-in users on their own; the file now does that (each person still sees only their own rows).
+2. `git push`. Vercel redeploys.
+3. Open the app. A short welcome asks for your target band, test date and explanation language. On your second device, sign in first: it picks up the same settings and skips the welcome.
+
+Settings → **Account and sync** shows "✓ Saved to your account" when it works. If it shows "The database refused access", step 1 hasn't run yet.
+
+---
+
 ## Project map
 
 | Path | What it is |
 | --- | --- |
 | `src/components/Layout.tsx` | Bottom tabs on phone, sidebar on laptop |
-| `src/pages/` | Home, Practice, Settings, Sign-in; Talk, Vocabulary, Progress are placeholders |
-| `src/lib/settings.tsx` | Exam, explanation language (English / Indonesian), daily goal |
+| `src/pages/` | Home, Practice, Settings, Sign-in, Welcome; Talk, Vocabulary, Progress are placeholders |
+| `src/lib/settings.tsx` | Settings on the device, synced with your Supabase profile when signed in |
+| `src/lib/profile.ts` | Settings fields, and the rule for which copy wins when the laptop and phone differ |
+| `src/pages/Welcome.tsx` | First-time setup: target band, test date, explanation language |
+| `src/components/SettingFields.tsx` | Band, date and language pickers shared by Welcome and Settings |
 | `src/lib/auth.tsx`, `src/lib/supabase.ts` | Email sign-in and the database client |
 | `src/index.css` | Design tokens from the green revamp |
 | `api/ping.ts` | First server function; makes one tiny real AI request so Setup check proves the key works |
@@ -124,7 +139,7 @@ Settings → **Sign in** → enter your email → open the link from the email *
 
 | Phase | What |
 | --- | --- |
-| 2 | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
+| 2 ✓ | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
 | 3 | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
 | 4 | Reading sets |
 | 5 | Vocabulary flashcards and Progress charts |

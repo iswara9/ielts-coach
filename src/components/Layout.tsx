@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useSettings } from '../lib/settings'
+import { LoadingSettings } from '../pages/Welcome'
 import { CardsIcon, ChartIcon, GridIcon, HomeIcon, TalkIcon } from './Icons'
 
 const tabs = [
@@ -11,6 +13,14 @@ const tabs = [
 
 /** Phone: content + bottom tab bar. Laptop (lg and up): left sidebar + wider content. */
 export default function Layout() {
+  const { ready, setupDone } = useSettings()
+  const { pathname } = useLocation()
+
+  // Only a device that hasn't finished setup waits for the account: it may already be set up elsewhere.
+  if (!setupDone && pathname !== '/sign-in') {
+    return ready ? <Navigate to="/welcome" replace /> : <LoadingSettings />
+  }
+
   return (
     <div className="flex min-h-full flex-col lg:flex-row">
       <nav
