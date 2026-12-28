@@ -17,7 +17,7 @@ export async function authenticate(request: Request): Promise<{ user: User; db: 
   if (!url || !key) return json(503, 'Supabase is not set up on the server.')
 
   const token = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
-  if (!token) return json(401, 'Sign in to get feedback on your essays.')
+  if (!token) return json(401, 'Sign in first: AI features need your account.')
 
   const db = createClient(url, key, {
     global: { headers: { Authorization: `Bearer ${token}` } },

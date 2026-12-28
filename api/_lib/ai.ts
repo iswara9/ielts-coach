@@ -62,6 +62,7 @@ export async function checkAI(): Promise<AICheck> {
 
 /** A short, safe reason for the browser. Most specific class first. */
 export function describeAIError(err: unknown): string {
+  if (err instanceof Anthropic.APIError && err.status === 402) return 'The AI provider says the balance has run out. Top up your OCTA tokens (or API credit) and try again.'
   if (err instanceof Anthropic.AuthenticationError) return 'The provider rejected the API key.'
   if (err instanceof Anthropic.PermissionDeniedError) return 'This key is not allowed to use that model.'
   if (err instanceof Anthropic.NotFoundError) return 'Model or URL not found. Check the model ID and the base URL.'

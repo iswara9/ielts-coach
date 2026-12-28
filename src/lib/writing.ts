@@ -1,6 +1,8 @@
 import type { Feedback } from '../../api/_lib/feedback'
 import { supabase } from './supabase'
 
+export { effectiveStatus } from './attempts'
+
 export type { Feedback }
 export { countWords, SUBMIT_MAX_WORDS, SUBMIT_MIN_WORDS, TASK2_MIN_WORDS } from '../../api/_lib/text'
 
@@ -80,11 +82,6 @@ export type Attempt = {
   feedback: StoredFeedback | { error: string } | null
 }
 
-/** A row stuck in "grading" this long means the server stopped before saving a result. */
-const STALE_MS = 6 * 60_000
-export function effectiveStatus(a: Pick<Attempt, 'status' | 'created_at'>): Attempt['status'] {
-  return a.status === 'grading' && Date.now() - Date.parse(a.created_at) > STALE_MS ? 'failed' : a.status
-}
 
 export function isFeedback(f: Attempt['feedback']): f is StoredFeedback {
   return !!f && 'overall_band' in f

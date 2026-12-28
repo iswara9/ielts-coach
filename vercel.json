@@ -8,6 +8,9 @@
   "functions": {
     "api/grade.ts": {
       "maxDuration": 300
+    },
+    "api/reading.ts": {
+      "maxDuration": 300
     }
   }
 }

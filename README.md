@@ -133,6 +133,18 @@ Limits: 50–900 words per essay, and 10 graded essays per 24 hours as a safety 
 
 How grading works: OCTA passes tools through to Claude but removes the `output_config` and `thinking` settings, so Claude records the grade by calling a `record_grade` tool, and the server checks every field (bands 0–9, list lengths) before saving. The overall band is the average of the four criteria rounded the IELTS way (.25 up to .5, .75 up to the next band).
 
+## Phase 4: Reading sets
+
+Nothing to set up: it uses the same AI key and `ALLOWED_EMAILS` as Writing.
+
+**Practice → Reading**: choose the question types (mixed, matching headings, True/False/Not Given, or fill the gaps), optionally a topic, and tap **Make a new set**. The AI writes an original academic passage of about 850 words with 13–14 questions; this takes about a minute, sometimes two. Then you have 20 minutes, a third of the real test. On a laptop the passage and questions sit side by side; on the phone switch between them with the tabs. Answers in progress are kept on the device.
+
+**Check answers** marks them in the app (no AI call, so no cost) and shows your score, a rough band, and for every question the right answer, an explanation (in Bahasa Indonesia if chosen in Settings) and the sentence in the passage that decides it. Sets stay under **Your reading sets** on both devices; you can retake any of them for free.
+
+Cost and limits: a new set costs roughly Rp2,000–2,500 of OCTA tokens (more than grading an essay, because the AI writes a lot). 10 new sets per 24 hours.
+
+How the answer key is kept honest: before a set is saved, the server checks it against the passage. Every TRUE/FALSE answer must quote its evidence word for word, every gap answer must be copied from the passage within the word limit, and every paragraph needs exactly one heading. If anything fails, Claude is told what to fix and tries again. Gap answers are marked like the real test: capitals and a leading "the/a" are ignored, but going over the word limit is wrong. The answer key is stored with the set in your account, so it is visible in the database: fine for a personal practice app.
+
 ---
 
 ## Project map
@@ -155,6 +167,11 @@ How grading works: OCTA passes tools through to Claude but removes the `output_c
 | `api/_lib/supabase.ts` | Identifies the signed-in user and talks to the database as them, so row-level security applies |
 | `src/lib/writing.ts` | The 12 Task 2 questions, drafts saved on the device, and calls to /api/grade |
 | `src/pages/Writing*.tsx` | Choose a question, write with a timer and word count, read the feedback |
+| `api/reading.ts` | POST /api/reading: checks the sign-in and allowlist, has the AI write a set, saves it to `attempts` |
+| `api/_lib/reading.ts` | The reading-set shape (zod), the writer instructions, and the checks on the answer key |
+| `src/lib/reading.ts` | Topics, marking, the score-to-band table, answers in progress saved on the device |
+| `src/pages/Reading*.tsx` | Choose question types, take the set with a timer, see answers with explanations |
+| `src/lib/attempts.ts` | Helpers shared by Writing and Reading |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
 ## Next phases
@@ -163,7 +180,7 @@ How grading works: OCTA passes tools through to Claude but removes the `output_c
 | --- | --- |
 | 2 ✓ | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
 | 3 ✓ | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
-| 4 | Reading sets |
+| 4 ✓ | Reading practice sets written by AI, with checked answer keys, marking and explanations |
 | 5 | Vocabulary flashcards and Progress charts |
 | 6 | Listening with text-to-speech |
 | 7 | Speaking, Talk role-play, shadowing and pronunciation |

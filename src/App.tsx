@@ -5,6 +5,8 @@ import { SettingsProvider } from './lib/settings'
 import ComingSoon from './pages/ComingSoon'
 import Home from './pages/Home'
 import Practice from './pages/Practice'
+import ReadingHome from './pages/ReadingHome'
+import ReadingSet from './pages/ReadingSet'
 import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
 import Welcome from './pages/Welcome'
@@ -22,6 +24,8 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="practice" element={<Practice />} />
+              <Route path="practice/reading" element={<ReadingHome />} />
+              <Route path="practice/reading/set/:id" element={<ReadingSet />} />
               <Route path="practice/writing" element={<WritingHome />} />
               <Route path="practice/writing/task/:promptId" element={<WritingTask />} />
               <Route path="practice/writing/result/:id" element={<WritingResult />} />
