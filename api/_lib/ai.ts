@@ -56,12 +56,12 @@ export async function checkAI(): Promise<AICheck> {
     return result
   } catch (err) {
     console.error('AI check failed:', err) // full detail goes to the server log only
-    return { live: false, provider: ai.provider, model: ai.model, error: describe(err) }
+    return { live: false, provider: ai.provider, model: ai.model, error: describeAIError(err) }
   }
 }
 
 /** A short, safe reason for the browser. Most specific class first. */
-function describe(err: unknown): string {
+export function describeAIError(err: unknown): string {
   if (err instanceof Anthropic.AuthenticationError) return 'The provider rejected the API key.'
   if (err instanceof Anthropic.PermissionDeniedError) return 'This key is not allowed to use that model.'
   if (err instanceof Anthropic.NotFoundError) return 'Model or URL not found. Check the model ID and the base URL.'

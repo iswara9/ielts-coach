@@ -64,7 +64,7 @@ Two ways to pay for the AI. Pick one; you do not need both.
 **Option A — OCTA by Telkomsel (pay in rupiah, no credit card).**
 
 1. Sign in at https://octa.telkomsel.com with your Telkomsel number and the SMS code.
-2. Buy a token package in the MyTelkomsel app. Basic is Rp100,000 for 100,000 OCTA Tokens, which is about five months of daily practice.
+2. Buy a token package in the MyTelkomsel app. Basic is Rp100,000 for 100,000 OCTA Tokens. Grading one essay costs about Rp700–1,500, so that is roughly 70–140 graded essays.
 3. Under **View all models**, attach `claude-sonnet-5-5` to a key. One key can hold five models.
 4. Copy the **Base URL**, the **API key** and the **model ID** into `.env.local` as `OCTA_BASE_URL`, `OCTA_API_KEY` and `OCTA_MODEL`.
 
@@ -119,6 +119,22 @@ Settings → **Account and sync** shows "✓ Saved to your account" when it work
 
 ---
 
+## Phase 3: Writing Task 2 with AI feedback
+
+Grading costs money on every essay, so the server only grades for the emails you allow.
+
+1. In `.env.local`, set `ALLOWED_EMAILS` to the email you sign in with (several: separate with commas).
+2. **Vercel → Settings → Environment Variables**: add the same `ALLOWED_EMAILS`, then redeploy.
+3. Optional but sensible: **Supabase → Authentication → Sign In / Providers → Email**, turn off **Allow new users to sign up** once your laptop and phone are signed in. Nobody else can then create an account on your app.
+
+Then: **Practice → Task 2: essay**, pick a question, write, and tap **Get feedback**. Grading takes about a minute. The result is saved to your account, so it appears on both devices under **Your essays**, even if you leave the screen while it grades.
+
+Limits: 50–900 words per essay, and 10 graded essays per 24 hours as a safety net against bugs.
+
+How grading works: OCTA passes tools through to Claude but removes the `output_config` and `thinking` settings, so Claude records the grade by calling a `record_grade` tool, and the server checks every field (bands 0–9, list lengths) before saving. The overall band is the average of the four criteria rounded the IELTS way (.25 up to .5, .75 up to the next band).
+
+---
+
 ## Project map
 
 | Path | What it is |
@@ -133,6 +149,12 @@ Settings → **Account and sync** shows "✓ Saved to your account" when it work
 | `src/index.css` | Design tokens from the green revamp |
 | `api/ping.ts` | First server function; makes one tiny real AI request so Setup check proves the key works |
 | `api/_lib/ai.ts` | Picks the AI provider (OCTA or Anthropic) from env vars; every AI call goes through it |
+| `api/grade.ts` | POST /api/grade: checks the sign-in and allowlist, grades the essay, saves it to `attempts` |
+| `api/_lib/grading.ts` | The examiner instructions and the `record_grade` tool call, with one retry |
+| `api/_lib/feedback.ts` | The feedback shape (zod), used to check Claude's answer; the app imports only its types |
+| `api/_lib/supabase.ts` | Identifies the signed-in user and talks to the database as them, so row-level security applies |
+| `src/lib/writing.ts` | The 12 Task 2 questions, drafts saved on the device, and calls to /api/grade |
+| `src/pages/Writing*.tsx` | Choose a question, write with a timer and word count, read the feedback |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
 ## Next phases
@@ -140,7 +162,7 @@ Settings → **Account and sync** shows "✓ Saved to your account" when it work
 | Phase | What |
 | --- | --- |
 | 2 ✓ | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
-| 3 | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
+| 3 ✓ | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
 | 4 | Reading sets |
 | 5 | Vocabulary flashcards and Progress charts |
 | 6 | Listening with text-to-speech |

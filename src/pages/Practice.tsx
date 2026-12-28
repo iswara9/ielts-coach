@@ -1,8 +1,12 @@
-const sections = [
-  { name: 'Reading', meta: '3 passages · 60 min', tasks: ['Matching headings', 'True / False / Not Given', 'Fill the gaps'], phase: 4 },
-  { name: 'Listening', meta: '4 parts · 30 min', tasks: ['Parts 1–2: everyday', 'Parts 3–4: academic'], phase: 6 },
-  { name: 'Writing', meta: '2 tasks · 60 min', tasks: ['Task 1: describe a chart', 'Task 2: essay'], phase: 3 },
-  { name: 'Speaking', meta: '3 parts · 11–14 min', tasks: ['Part 1: interview', 'Part 2: long turn', 'Part 3: discussion'], phase: 7 },
+import { Link } from 'react-router-dom'
+
+type Task = { label: string; to?: string; phase?: number }
+
+const sections: { name: string; meta: string; tasks: Task[] }[] = [
+  { name: 'Reading', meta: '3 passages · 60 min', tasks: [{ label: 'Matching headings', phase: 4 }, { label: 'True / False / Not Given', phase: 4 }, { label: 'Fill the gaps', phase: 4 }] },
+  { name: 'Listening', meta: '4 parts · 30 min', tasks: [{ label: 'Parts 1–2: everyday', phase: 6 }, { label: 'Parts 3–4: academic', phase: 6 }] },
+  { name: 'Writing', meta: '2 tasks · 60 min', tasks: [{ label: 'Task 1: describe a chart' }, { label: 'Task 2: essay', to: '/practice/writing' }] },
+  { name: 'Speaking', meta: '3 parts · 11–14 min', tasks: [{ label: 'Part 1: interview', phase: 7 }, { label: 'Part 2: long turn', phase: 7 }, { label: 'Part 3: discussion', phase: 7 }] },
 ]
 
 export default function Practice() {
@@ -20,19 +24,23 @@ export default function Practice() {
             <p className="text-[13px] text-muted">{s.meta}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {s.tasks.map((t) => (
-              <button
-                key={t}
-                type="button"
-                disabled
-                className="rounded-xl border border-line px-3.5 py-2 text-sm font-medium text-muted"
-                title={`Coming in phase ${s.phase}`}
-              >
-                {t}
-              </button>
-            ))}
+            {s.tasks.map((t) =>
+              t.to ? (
+                <Link key={t.label} to={t.to} className="rounded-xl border-2 border-brand bg-mint px-3.5 py-2 text-sm font-semibold text-brand-dark">
+                  {t.label}
+                </Link>
+              ) : (
+                <span key={t.label} className="rounded-xl border border-line px-3.5 py-2 text-sm font-medium text-muted" title={t.phase ? `Coming in phase ${t.phase}` : 'Coming later'}>
+                  {t.label}
+                </span>
+              ),
+            )}
           </div>
-          <p className="text-xs text-muted">Coming in phase {s.phase}</p>
+          {s.tasks.some((t) => !t.to) && (
+            <p className="text-xs text-muted">
+              {s.tasks.every((t) => !t.to) ? `Coming in phase ${s.tasks[0].phase}` : `${s.tasks.filter((t) => !t.to).map((t) => t.label.split(':')[0]).join(', ')} coming later`}
+            </p>
+          )}
         </section>
       ))}
     </div>

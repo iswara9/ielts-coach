@@ -48,13 +48,13 @@ export default function Home() {
           <h2 className="text-[22px] font-bold">IELTS Writing Task 2</h2>
           <p className="mt-1 text-sm text-mint">
             {explain({
-              en: 'Essay practice with AI feedback arrives in phase 3.',
-              id: 'Latihan esai dengan umpan balik AI hadir di fase 3.',
+              en: 'A 40-minute essay with AI feedback on all four criteria.',
+              id: 'Esai 40 menit dengan umpan balik AI untuk keempat kriteria.',
             })}
           </p>
         </div>
-        <Link to="/practice" className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-white px-4 text-[15px] font-semibold text-brand">
-          Open Practice <ArrowIcon />
+        <Link to="/practice/writing" className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-white px-4 text-[15px] font-semibold text-brand">
+          Start writing <ArrowIcon />
         </Link>
       </section>
 

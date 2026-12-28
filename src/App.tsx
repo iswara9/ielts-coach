@@ -8,6 +8,9 @@ import Practice from './pages/Practice'
 import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
 import Welcome from './pages/Welcome'
+import WritingHome from './pages/WritingHome'
+import WritingResult from './pages/WritingResult'
+import WritingTask from './pages/WritingTask'
 
 export default function App() {
   return (
@@ -19,6 +22,9 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="practice" element={<Practice />} />
+              <Route path="practice/writing" element={<WritingHome />} />
+              <Route path="practice/writing/task/:promptId" element={<WritingTask />} />
+              <Route path="practice/writing/result/:id" element={<WritingResult />} />
               <Route
                 path="talk"
                 element={<ComingSoon title="Talk" what="Role-play everyday situations (coffee shop, supermarket, sport shop…), plus shadowing and pronunciation drills." phase={7} />}
