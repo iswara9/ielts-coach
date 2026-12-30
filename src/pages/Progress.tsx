@@ -46,6 +46,7 @@ export default function Progress() {
   const series: Series[] = [
     { name: 'Writing', color: SERIES_COLORS[0], points: s.writing.points },
     { name: 'Reading', color: SERIES_COLORS[1], points: s.reading.points },
+    { name: 'Listening', color: SERIES_COLORS[2], points: s.listening.points },
   ]
   const live = series.filter((x) => x.points.length > 0)
 
@@ -53,9 +54,10 @@ export default function Progress() {
     <div className="flex flex-col gap-5">
       {header}
 
-      <section className="grid grid-cols-3 gap-2">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Tile label="Writing" value={s.writing.estimate} count={s.writing.points.length} unit="essay" target={targetBand} to="/practice/writing" />
         <Tile label="Reading" value={s.reading.estimate} count={s.reading.points.length} unit="set" target={targetBand} to="/practice/reading" />
+        <Tile label="Listening" value={s.listening.estimate} count={s.listening.points.length} unit="part" target={targetBand} to="/practice/listening" />
         <Link to="/vocabulary" className="flex flex-col gap-1 rounded-2xl border border-line p-3 hover:border-brand">
           <p className="text-xs font-semibold text-muted">Words due</p>
           <p className="text-[28px] leading-none font-bold tabular-nums">{due ?? '–'}</p>
@@ -66,8 +68,9 @@ export default function Progress() {
 
       {live.length === 0 ? (
         <section className="rounded-2xl bg-mint p-5 text-sm text-brand-dark">
-          Nothing to chart yet. Finish a <Link to="/practice/writing" className="font-semibold underline">Writing essay</Link> or a{' '}
-          <Link to="/practice/reading" className="font-semibold underline">Reading set</Link> and your bands will appear here.
+          Nothing to chart yet. Finish a <Link to="/practice/writing" className="font-semibold underline">Writing essay</Link>, a{' '}
+          <Link to="/practice/reading" className="font-semibold underline">Reading set</Link> or a{' '}
+          <Link to="/practice/listening" className="font-semibold underline">Listening part</Link> and your bands will appear here.
         </section>
       ) : (
         <section className="flex flex-col gap-3 rounded-2xl border border-line p-4">

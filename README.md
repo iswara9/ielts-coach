@@ -157,6 +157,18 @@ One step: **run `supabase/schema.sql` again** (Supabase → SQL Editor → paste
 
 **Progress tab.** Your estimated band for Writing and Reading (the average of your last three results, to the nearest half band), a chart of bands over time with your target as a dashed line, and *Where to focus*: your reading accuracy per question type and your average Writing criteria over the last five essays, with the weakest of each named. Per-type reading accuracy counts sets finished from phase 5 on.
 
+## Phase 6: Listening
+
+Nothing to set up: it uses the same AI key, and the audio comes from the voices built into your phone and laptop (no extra key, no cost). Tap **▶ Test voices** on the Listening page to hear them. On Android, more natural voices can be downloaded in **Settings → Text-to-speech → Speech services by Google → Install voice data** (choose English UK, Australia, US).
+
+**Practice → Listening**: choose a part (1: form filling, 2: everyday talk, 3: academic discussion, 4: lecture) and optionally a topic, then **Make a new part**. The AI writes a script with typical IELTS traps (spelled names, changed details, options discussed and rejected) and 10 questions; this takes about 2–3 minutes. Each speaker gets their own voice, with British and Australian accents where the device has them.
+
+Before starting, choose **Test** (the audio plays once, as in the exam) or **Practice** (pause, go back a line, slow down to 0.8×). Read the questions first, then press play. **Check answers** marks them in the app and shows your score, a rough band, an explanation for each question, and the transcript with each answer's line marked: tap any line to hear it again. You can retake a part for free.
+
+Cost and limits: a new part costs roughly Rp3,000–4,000 of OCTA tokens, the most of any feature, because the AI plans the script, traps and question order carefully. 10 new parts per 24 hours.
+
+How the answer key is kept honest: every gap answer must be said in the script exactly as written and fit the word limit, every answer must quote the line it comes from, and the questions must follow the order of the audio. If anything fails, Claude is told what to fix and tries again. Device voices are clear but less natural than real IELTS recordings, so also practise with official materials.
+
 ---
 
 ## Project map
@@ -189,6 +201,10 @@ One step: **run `supabase/schema.sql` again** (Supabase → SQL Editor → paste
 | `src/lib/progress.ts`, `src/pages/Progress.tsx` | Band estimates and weakest areas from your finished attempts |
 | `api/vocab.ts`, `api/_lib/vocabquiz.ts` | POST /api/vocab: writes a C1–C2 quiz (checked: unseen words, four distinct options, the word in its example; options shuffled on the server) and checks your sentences |
 | `src/lib/quiz.ts`, `src/pages/VocabQuiz.tsx` | Taking the quiz, the results, and writing your own sentences |
+| `api/listening.ts`, `api/_lib/listening.ts` | POST /api/listening: has the AI write a listening part and checks its answer key against the script |
+| `api/_lib/toolcall.ts` | Shared by quiz and listening: one AI request answered through a tool, checked, with fix-up retries |
+| `src/lib/speech.ts`, `src/lib/useVoices.ts` | Picks a device voice per speaker and plays the script line by line (pause, replay, speed) |
+| `src/lib/listening.ts`, `src/pages/Listening*.tsx` | Topics, marking, the Listening band table; choose a part, listen and answer, see the transcript |
 | `src/components/Charts.tsx` | The band-over-time line chart and the bar lists, drawn in SVG without a chart library |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
@@ -200,6 +216,6 @@ One step: **run `supabase/schema.sql` again** (Supabase → SQL Editor → paste
 | 3 ✓ | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
 | 4 ✓ | Reading practice sets written by AI, with checked answer keys, marking and explanations |
 | 5 ✓ | Vocabulary flashcards with spaced repetition, C1–C2 word quizzes with sentence feedback, Progress charts and weakest areas |
-| 6 | Listening with text-to-speech |
+| 6 ✓ | Listening parts 1–4 written by AI, read aloud by the device's voices, with test and practice modes |
 | 7 | Speaking, Talk role-play, shadowing and pronunciation |
 | 8 | Full mock test |

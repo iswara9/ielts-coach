@@ -4,6 +4,8 @@ import { AuthProvider } from './lib/auth'
 import { SettingsProvider } from './lib/settings'
 import ComingSoon from './pages/ComingSoon'
 import Home from './pages/Home'
+import ListeningHome from './pages/ListeningHome'
+import ListeningPart from './pages/ListeningPart'
 import Practice from './pages/Practice'
 import Progress from './pages/Progress'
 import ReadingHome from './pages/ReadingHome'
@@ -27,6 +29,8 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="practice" element={<Practice />} />
+              <Route path="practice/listening" element={<ListeningHome />} />
+              <Route path="practice/listening/part/:id" element={<ListeningPart />} />
               <Route path="practice/reading" element={<ReadingHome />} />
               <Route path="practice/reading/set/:id" element={<ReadingSet />} />
               <Route path="practice/writing" element={<WritingHome />} />

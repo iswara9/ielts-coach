@@ -14,6 +14,9 @@
     },
     "api/vocab.ts": {
       "maxDuration": 180
+    },
+    "api/listening.ts": {
+      "maxDuration": 300
     }
   }
 }

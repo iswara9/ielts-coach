@@ -4,7 +4,7 @@ type Task = { label: string; to?: string; phase?: number }
 
 const sections: { name: string; meta: string; tasks: Task[] }[] = [
   { name: 'Reading', meta: '3 passages · 60 min', tasks: [{ label: 'Mixed set', to: '/practice/reading?focus=mixed' }, { label: 'Matching headings', to: '/practice/reading?focus=headings' }, { label: 'True / False / Not Given', to: '/practice/reading?focus=tfng' }, { label: 'Fill the gaps', to: '/practice/reading?focus=completion' }] },
-  { name: 'Listening', meta: '4 parts · 30 min', tasks: [{ label: 'Parts 1–2: everyday', phase: 6 }, { label: 'Parts 3–4: academic', phase: 6 }] },
+  { name: 'Listening', meta: '4 parts · 30 min', tasks: [{ label: 'Part 1: form', to: '/practice/listening?part=1' }, { label: 'Part 2: talk', to: '/practice/listening?part=2' }, { label: 'Part 3: discussion', to: '/practice/listening?part=3' }, { label: 'Part 4: lecture', to: '/practice/listening?part=4' }] },
   { name: 'Writing', meta: '2 tasks · 60 min', tasks: [{ label: 'Task 1: describe a chart' }, { label: 'Task 2: essay', to: '/practice/writing' }] },
   { name: 'Speaking', meta: '3 parts · 11–14 min', tasks: [{ label: 'Part 1: interview', phase: 7 }, { label: 'Part 2: long turn', phase: 7 }, { label: 'Part 3: discussion', phase: 7 }] },
 ]
