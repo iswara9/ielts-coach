@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { SCENARIOS, type ScenarioId } from './scenarios.js'
 import { callTool, tool } from './toolcall.js'
+import type { Meter } from './usage.js'
 
 export { SCENARIOS, type ScenarioId }
 
@@ -17,7 +18,7 @@ const TurnSchema = z.object({
 export type TurnResult = z.infer<typeof TurnSchema>
 const TURN_TOOL = tool('say', 'Say your next line. Call it once.', TurnSchema)
 
-export async function nextTurn(req: { scenario: ScenarioId; history: Turn[]; explainLang: 'en' | 'id' }, deadline: number) {
+export async function nextTurn(req: { scenario: ScenarioId; history: Turn[]; explainLang: 'en' | 'id' }, deadline: number, meter?: Meter) {
   const s = SCENARIOS[req.scenario]
   const system = `You are role-playing to help an English learner (IELTS band 5.5–7) practise everyday conversation.
 You are ${s.them}. The learner is ${s.you}.
@@ -27,6 +28,8 @@ Tips: only for a real mistake or something clearly unnatural, written in ${req.e
 Answer by calling the say tool once.`
   const transcript = req.history.map((t) => `${t.role === 'them' ? 'You' : 'Learner'}: ${t.text}`).join('\n')
   const r = await callTool({
+    feature: 'talk',
+    meter,
     system,
     prompt: `Conversation so far:\n${transcript}\n\nSay your next line.`,
     tool: TURN_TOOL,

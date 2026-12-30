@@ -3,6 +3,7 @@
 // transcript together with speaking rate and long pauses measured on the device.
 import { z } from 'zod'
 import { callTool, tool } from './toolcall.js'
+import type { Meter } from './usage.js'
 
 const Criterion = z.object({
   band: z.number().int().min(0).max(9),
@@ -55,7 +56,7 @@ Record the result by calling ${TOOL_NAME} once.`
 
 export type SpokenAnswer = { part: 1 | 2 | 3; question: string; transcript: string; seconds: number; words: number; longPauses: number }
 
-export async function gradeSpeaking(req: { answers: SpokenAnswer[]; cue: string | null; explainLang: 'en' | 'id'; targetBand: number | null }, deadline: number) {
+export async function gradeSpeaking(req: { answers: SpokenAnswer[]; cue: string | null; explainLang: 'en' | 'id'; targetBand: number | null }, deadline: number, meter?: Meter) {
   const blocks = req.answers.map((a, i) => {
     const wpm = a.seconds > 0 ? Math.round((a.words / a.seconds) * 60) : 0
     return `Answer ${i + 1} (Part ${a.part}) — ${a.seconds} s, ${a.words} words, about ${wpm} words per minute, ${a.longPauses} pauses over 3 s\nQuestion: ${a.question}\n<answer>${a.transcript || '(nothing was recognised)'}</answer>`
@@ -66,6 +67,6 @@ export async function gradeSpeaking(req: { answers: SpokenAnswer[]; cue: string 
     req.cue ? `Part 2 cue card:\n${req.cue}` : '',
     blocks.join('\n\n'),
   ].filter(Boolean).join('\n\n')
-  const r = await callTool({ system: SYSTEM, prompt, tool: GRADE_TOOL, schema: SpeakingFeedbackSchema, check: () => [], deadline, maxTokens: 32_000, retryMinMs: 60_000 })
+  const r = await callTool({ feature: 'speaking', meter, system: SYSTEM, prompt, tool: GRADE_TOOL, schema: SpeakingFeedbackSchema, check: () => [], deadline, maxTokens: 32_000, retryMinMs: 60_000 })
   return { feedback: r.value, band: speakingBand(r.value), model: r.model, usage: r.usage }
 }

@@ -5,6 +5,7 @@ import { SERIES_COLORS } from '../lib/chartColors'
 import { useAuth } from '../lib/auth'
 import { fetchProgress, summarize, type ProgressRow } from '../lib/progress'
 import { useSettings } from '../lib/settings'
+import { fetchUsage, rupiah, totals } from '../lib/usage'
 import { countDue } from '../lib/vocab'
 
 export default function Progress() {
@@ -12,6 +13,7 @@ export default function Progress() {
   const { targetBand } = useSettings()
   const [rows, setRows] = useState<ProgressRow[] | null>(null)
   const [due, setDue] = useState<number | null>(null)
+  const [spent, setSpent] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -20,6 +22,10 @@ export default function Progress() {
       .then(setRows)
       .catch((e: Error) => setError(e.message))
     countDue().then(setDue)
+    const now = new Date()
+    fetchUsage(new Date(now.getFullYear(), now.getMonth(), 1))
+      .then((r) => setSpent(totals(r).cost))
+      .catch(() => setSpent(null))
   }, [session])
 
   const header = (
@@ -67,6 +73,10 @@ export default function Progress() {
         </Link>
       </section>
       <p className="-mt-3 text-xs text-muted">Estimates are the average of your last three results, to the nearest half band. Practice estimates, not official scores.</p>
+      <Link to="/progress/costs" className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5 text-sm hover:border-brand">
+        <span>AI cost this month: <b className="tabular-nums">{spent === null ? '–' : rupiah(spent)}</b></span>
+        <span className="font-semibold text-brand">Details →</span>
+      </Link>
 
       {live.length === 0 ? (
         <section className="rounded-2xl bg-mint p-5 text-sm text-brand-dark">

@@ -4,6 +4,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
 import { getAI } from './ai.js'
+import type { Feature, Meter } from './usage.js'
 
 /** A failure with a message that is safe to show the learner. */
 export class ToolError extends Error {}
@@ -23,6 +24,10 @@ export function tool(name: string, description: string, schema: z.ZodType): Anth
  * while there is time for another answer.
  */
 export async function callTool<T>(opts: {
+  /** Picks the model (see getAI). */
+  feature: Feature
+  /** Counts every request's tokens, failed ones included. */
+  meter?: Meter
   system: string
   prompt: string
   tool: Anthropic.Tool
@@ -33,7 +38,7 @@ export async function callTool<T>(opts: {
   /** Time a retry needs to be worth starting (default 40 s). */
   retryMinMs?: number
 }): Promise<{ value: T; model: string; usage: { input: number; output: number } }> {
-  const ai = getAI()
+  const ai = getAI(opts.feature)
   if (!ai) throw new ToolError('No AI key set on the server.')
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: opts.prompt }]
   const usage = { input: 0, output: 0 }
@@ -49,6 +54,7 @@ export async function callTool<T>(opts: {
       .finalMessage()
     usage.input += message.usage.input_tokens
     usage.output += message.usage.output_tokens
+    opts.meter?.add(ai.model, message.usage)
     if (message.stop_reason === 'refusal') throw new ToolError('The AI declined this request.')
     const call = message.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === opts.tool.name)
     if (!call) {

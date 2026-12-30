@@ -5,6 +5,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { getAI } from './ai.js'
+import type { Meter } from './usage.js'
 import { countWords } from './text.js'
 
 const Label = z.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
@@ -157,8 +158,8 @@ export type SetResult = { set: ReadingSet; model: string; usage: { input: number
  * One request; if the key fails the checks, Claude gets the list of problems and fixes them,
  * as long as there is time left for another full answer.
  */
-export async function generateSet(req: SetRequest, deadlineMs = Date.now() + 270_000): Promise<SetResult> {
-  const ai = getAI()
+export async function generateSet(req: SetRequest, deadlineMs = Date.now() + 270_000, meter?: Meter): Promise<SetResult> {
+  const ai = getAI('reading')
   if (!ai) throw new ReadingError('No AI key set on the server.')
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userMessage(req) }]
   let usage = { input: 0, output: 0 }
@@ -174,6 +175,7 @@ export async function generateSet(req: SetRequest, deadlineMs = Date.now() + 270
       )
       .finalMessage()
     usage = { input: usage.input + message.usage.input_tokens, output: usage.output + message.usage.output_tokens }
+    meter?.add(ai.model, message.usage)
     if (message.stop_reason === 'refusal') throw new ReadingError('The AI declined to write this set. Try another topic.')
 
     const call = message.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === TOOL_NAME)

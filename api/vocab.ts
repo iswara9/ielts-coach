@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { authenticate, json } from './_lib/supabase.js'
+import { Meter, saveUsage } from './_lib/usage.js'
 import { countWords } from './_lib/text.js'
 import { checkSentences, generateQuiz, QUIZ_SIZE, QuizError, type QuizItem } from './_lib/vocabquiz.js'
 
@@ -61,8 +62,11 @@ export async function POST(request: Request) {
     if (created.error) return json(created.error.code === '23514' ? 503 : 500, created.error.code === '23514' ? SCHEMA_HINT : `Database error: ${created.error.message}`)
     const id: string = created.data.id
 
+    const meter = new Meter()
+    let ok = false
     try {
-      const r = await generateQuiz({ level: body.level, explainLang: body.explainLang, avoid }, started + BUDGET_MS)
+      const r = await generateQuiz({ level: body.level, explainLang: body.explainLang, avoid }, started + BUDGET_MS, meter)
+      ok = true
       const saved = await db.from('attempts').update({ status: 'draft', prompt: { level: body.level, explain_lang: body.explainLang, items: r.items, model: r.model } }).eq('id', id)
       if (saved.error) return json(500, `The quiz was written, but saving failed: ${saved.error.message}`, { id })
       return Response.json({ id })
@@ -71,6 +75,8 @@ export async function POST(request: Request) {
       const message = err instanceof QuizError ? err.message : describeAIError(err)
       await db.from('attempts').update({ status: 'failed', feedback: { error: message } }).eq('id', id)
       return json(502, message, { id })
+    } finally {
+      await saveUsage(db, { feature: 'quiz', meter, attemptId: id, ok })
     }
   }
 
@@ -89,6 +95,8 @@ export async function POST(request: Request) {
   const tooShort = toCheck.find((s) => countWords(s.sentence) < 4)
   if (tooShort) return json(400, `Sentence ${tooShort.index + 1} is very short: write a full sentence with "${items[tooShort.index].word}".`)
 
+  const meter = new Meter()
+  let ok = false
   try {
     const r = await checkSentences(
       {
@@ -96,7 +104,9 @@ export async function POST(request: Request) {
         items: toCheck.map((s) => ({ index: s.index + 1, word: items[s.index].word, meaning: items[s.index].options[items[s.index].answer], sentence: s.sentence })),
       },
       started + BUDGET_MS,
+      meter,
     )
+    ok = true
     const checks: Record<string, unknown> = { ...(previous.checks ?? {}) }
     for (const res of r.results) {
       const i = res.index - 1
@@ -109,5 +119,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error('sentence check failed:', err)
     return json(502, err instanceof QuizError ? err.message : describeAIError(err))
+  } finally {
+    await saveUsage(db, { feature: 'check', meter, attemptId: body.id, ok })
   }
 }

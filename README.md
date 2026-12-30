@@ -87,6 +87,7 @@ The key goes only into `.env.local` and into Vercel (step 6), never into the app
 3. Before deploying, add **Environment Variables**:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (same as `.env.local`)
    - from step 5, either `OCTA_BASE_URL` + `OCTA_API_KEY` + `OCTA_MODEL`, or `ANTHROPIC_API_KEY`
+   - optional: `AI_FAST_MODEL` (see *AI cost and cheaper models* below)
 
    Copy them exactly as they are in `.env.local`. Miss these and the app works on your laptop but fails on your phone.
 4. **Deploy**. You get an address like `https://ielts-coach-xxxx.vercel.app`. Put it in Supabase as Site URL (step 4.5).
@@ -181,6 +182,17 @@ Nothing new to set up if you ran `supabase/schema.sql` again in phase 5 (it alre
 
 Cost and limits: a Talk turn costs about Rp50 (20 conversations a day, 20 turns each); grading a speaking test costs roughly Rp1,000–2,000 and takes about a minute (10 a day). Shadowing and Sounds use no AI and cost nothing. Speech recognition is a guide, not an examiner: it can fix your grammar or mishear accents, so treat word-by-word results as hints.
 
+## AI cost and cheaper models
+
+**Seeing what you spend.** Run `supabase/schema.sql` again in the Supabase SQL Editor once (it adds the `ai_usage` table; safe to rerun). From then on every AI action is recorded: each Reading or Listening set, each graded essay or speaking test, each quiz and sentence check, each Talk turn, failed attempts included. **Progress → AI cost this month → Details** shows totals for today, this month, the last 30 days or all time, the cost per practice type, and every action with its model and tokens. Each Reading, Listening, Writing and Speaking result also shows its own cost under the score. Costs use the OCTA price list (1 OCTA token ≈ Rp1) before promotions, so the OCTA dashboard can show slightly less. Practice done before the table existed is not included. When OCTA changes its prices, update `PRICES` in `api/_lib/usage.ts`.
+
+**Using a cheaper model.** Claude Haiku 5.5 costs about 20× less than Sonnet 5.5 on OCTA (Rp1,575 / Rp7,875 per million input / output tokens, against Rp31,500 / Rp157,500).
+
+1. In the OCTA dashboard, attach `claude-haiku-5-5` to your key, next to `claude-sonnet-5-5`.
+2. In Vercel → Settings → Environment Variables, add `AI_FAST_MODEL` = `claude-haiku-5-5`, then redeploy (Deployments → ⋯ → Redeploy). Add it to `.env.local` too for local runs.
+
+Reading and Listening sets, word quizzes, sentence checks and Talk then use Haiku. The app checks those answer keys itself and asks for fixes, so mistakes are caught (Haiku may need a fix-up retry more often; the Costs page shows when it does). Grading Writing and Speaking stays on `OCTA_MODEL`, because a band score depends most on the model's judgement. To move one feature on its own, set `AI_MODEL_<FEATURE>`, for example `AI_MODEL_GRADE=claude-haiku-5-5` to try Haiku for essay grading, or `AI_MODEL_LISTENING=claude-sonnet-5-5` to keep Sonnet for Listening. Remove the variable to go back.
+
 ---
 
 ## Project map
@@ -224,7 +236,8 @@ Cost and limits: a Talk turn costs about Rp50 (20 conversations a day, 20 turns 
 | `src/lib/talk.ts`, `src/pages/Talk*.tsx` | Choose a role-play and hold the conversation |
 | `src/lib/drills.ts`, `src/pages/Shadowing.tsx`, `src/pages/Sounds.tsx` | Shadowing sentences and minimal pairs, with best scores on the device |
 | `src/components/Charts.tsx` | The band-over-time line chart and the bar lists, drawn in SVG without a chart library |
-| `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
+| `api/_lib/usage.ts`, `src/lib/usage.ts`, `src/pages/Costs.tsx` | Token counts and the OCTA price list; the AI costs page and the cost line on results |
+| `supabase/schema.sql` | Tables: profiles, attempts, saved_words, ai_usage, all private per user |
 
 ## Next phases
 

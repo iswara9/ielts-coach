@@ -3,6 +3,7 @@
 // `output_config`) and are checked here before use.
 import { z } from 'zod'
 import { callTool, tool, ToolError } from './toolcall.js'
+import type { Meter } from './usage.js'
 
 export { ToolError as QuizError }
 
@@ -106,7 +107,7 @@ export function shuffleItem(it: RawItem): QuizItem {
   return { ...it, options: order.map((k) => it.options[k]), answer: order.indexOf(0) }
 }
 
-export async function generateQuiz(req: { level: Level; explainLang: Lang; avoid: string[] }, deadline: number) {
+export async function generateQuiz(req: { level: Level; explainLang: Lang; avoid: string[] }, deadline: number, meter?: Meter) {
   const levelText = req.level === 'mixed' ? 'a mix of C1 and C2 words (about half each)' : `${req.level} words only`
   const prompt = [
     `Write a quiz of ${QUIZ_SIZE} words: ${levelText}.`,
@@ -114,6 +115,8 @@ export async function generateQuiz(req: { level: Level; explainLang: Lang; avoid
     req.avoid.length ? `Already seen (do not use these or their other forms): ${req.avoid.join(', ')}` : 'Already seen: none.',
   ].join('\n\n')
   const r = await callTool({
+    feature: 'quiz',
+    meter,
     system: QUIZ_SYSTEM,
     prompt,
     tool: QUIZ_TOOL,
@@ -133,11 +136,13 @@ Be encouraging and concrete. Record your feedback by calling record_sentence_fee
 
 export type SentenceInput = { index: number; word: string; meaning: string; sentence: string }
 
-export async function checkSentences(req: { items: SentenceInput[]; explainLang: Lang }, deadline: number) {
+export async function checkSentences(req: { items: SentenceInput[]; explainLang: Lang }, deadline: number, meter?: Meter) {
   const list = req.items.map((s) => `${s.index}. Target word: "${s.word}" (meaning: ${s.meaning})\n   Sentence: ${s.sentence}`).join('\n\n')
   const prompt = `Write "feedback" in ${LANG_NAME[req.explainLang]} and "improved" in English.\n\n${list}`
   const want = req.items.map((s) => s.index).sort((a, b) => a - b).join(',')
   const r = await callTool({
+    feature: 'check',
+    meter,
     system: CHECK_SYSTEM,
     prompt,
     tool: CHECK_TOOL,

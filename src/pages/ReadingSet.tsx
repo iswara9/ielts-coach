@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { AttemptCost } from '../components/AttemptCost'
 import { Link, useParams } from 'react-router-dom'
 import { SaveFromText } from '../components/SaveWord'
 import {
@@ -322,6 +323,7 @@ export function Results({ attempt, set, onRetake }: { attempt: ReadingAttempt; s
         <p className="text-xs text-mint-strong">The band scales this one passage up to the 40 questions of a full test, so treat it as a rough guide.</p>
       </section>
 
+      <AttemptCost attemptId={attempt.id} />
       <div className="flex gap-2">
         <button type="button" onClick={retake} disabled={busy} className="h-11 flex-1 rounded-xl border-2 border-brand text-sm font-semibold text-brand disabled:opacity-50">
           Retake this set

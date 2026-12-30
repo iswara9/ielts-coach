@@ -37,6 +37,22 @@ create table if not exists public.saved_words (
   created_at timestamptz not null default now()
 );
 
+-- What each AI action used: one row per action (writing a set, grading, one Talk turn...),
+-- failed ones included, with the cost from the OCTA price list at the time (added after phase 7).
+create table if not exists public.ai_usage (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  attempt_id uuid references public.attempts (id) on delete set null,
+  feature text not null,      -- grade, speaking, reading, listening, quiz, check, talk
+  model text not null,
+  requests int not null default 1,   -- more than 1 when the AI had to fix its answer
+  input_tokens int not null default 0,
+  output_tokens int not null default 0,
+  cost_idr numeric(12, 2),    -- null for a model missing from the price list
+  ok boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- Which practice areas a row can belong to. Redefined here so new areas (like 'vocab', phase 5)
 -- reach databases created before them.
 alter table public.attempts drop constraint if exists attempts_section_check;
@@ -46,11 +62,13 @@ alter table public.attempts add constraint attempts_section_check
 alter table public.profiles enable row level security;
 alter table public.attempts enable row level security;
 alter table public.saved_words enable row level security;
+alter table public.ai_usage enable row level security;
 
 -- Newer Supabase projects no longer expose new tables to the API automatically.
 -- Signed-in users get table access here; the policies below still limit them to their own rows.
 -- Signed-out visitors (the anon role) get nothing. Safe to run again.
 grant select, insert, update, delete on public.profiles, public.attempts, public.saved_words to authenticated;
+grant select, insert, delete on public.ai_usage to authenticated;
 
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles
@@ -62,5 +80,11 @@ drop policy if exists "own words" on public.saved_words;
 create policy "own words" on public.saved_words
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists "own usage" on public.ai_usage;
+create policy "own usage" on public.ai_usage
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 create index if not exists attempts_user_created on public.attempts (user_id, created_at desc);
 create index if not exists words_user_due on public.saved_words (user_id, due_at);
+create index if not exists usage_user_created on public.ai_usage (user_id, created_at desc);
+create index if not exists usage_attempt on public.ai_usage (attempt_id);

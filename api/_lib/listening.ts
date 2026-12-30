@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { countWords } from './text.js'
 import { callTool, tool } from './toolcall.js'
+import type { Meter } from './usage.js'
 
 export type Part = 1 | 2 | 3 | 4
 const SpeakerId = z.enum(['A', 'B', 'C'])
@@ -178,8 +179,10 @@ function shuffled(options: string[]): { options: string[]; answer: number } {
   return { options: order.map((k) => options[k]), answer: order.indexOf(0) }
 }
 
-export async function generatePart(req: ListeningRequest, deadline: number) {
+export async function generatePart(req: ListeningRequest, deadline: number, meter?: Meter) {
   const r = await callTool({
+    feature: 'listening',
+    meter,
     system: SYSTEM,
     prompt: userMessage(req),
     tool: PART_TOOL,

@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { authenticate, json } from './_lib/supabase.js'
+import { Meter, saveUsage } from './_lib/usage.js'
 import { nextTurn, SCENARIOS, type ScenarioId } from './_lib/talk.js'
 import { ToolError } from './_lib/toolcall.js'
 
@@ -51,8 +52,11 @@ export async function POST(request: Request) {
     if (row.data.status === 'done') return json(409, 'This conversation has ended. Start a new one.')
   }
 
+  const meter = new Meter()
+  let ok = false
   try {
-    const r = await nextTurn({ scenario, history: turns.map(({ role, text }) => ({ role, text })), explainLang }, started + BUDGET_MS)
+    const r = await nextTurn({ scenario, history: turns.map(({ role, text }) => ({ role, text })), explainLang }, started + BUDGET_MS, meter)
+    ok = true
     const last = turns[turns.length - 1]
     const updated = [
       ...turns.slice(0, -1),
@@ -65,5 +69,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error('talk turn failed:', err)
     return json(502, err instanceof ToolError ? err.message : describeAIError(err), { id })
+  } finally {
+    await saveUsage(db, { feature: 'talk', meter, attemptId: id, ok })
   }
 }

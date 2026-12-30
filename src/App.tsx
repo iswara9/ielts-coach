@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import { SettingsProvider } from './lib/settings'
+import Costs from './pages/Costs'
 import Home from './pages/Home'
 import ListeningHome from './pages/ListeningHome'
 import ListeningPart from './pages/ListeningPart'
@@ -53,6 +54,7 @@ export default function App() {
               <Route path="vocabulary/quiz" element={<QuizHome />} />
               <Route path="vocabulary/quiz/:id" element={<QuizRun />} />
               <Route path="progress" element={<Progress />} />
+              <Route path="progress/costs" element={<Costs />} />
               <Route path="settings" element={<Settings />} />
               <Route path="sign-in" element={<SignIn />} />
               <Route path="*" element={<p className="text-muted">Page not found.</p>} />

@@ -6,6 +6,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { getAI } from './ai.js'
+import type { Meter } from './usage.js'
 import { FeedbackSchema, overallBand, type Feedback } from './feedback.js'
 
 const TOOL_NAME = 'record_grade'
@@ -86,8 +87,8 @@ function extract(message: Anthropic.Message): { feedback: Feedback } | { problem
  * One request, plus one retry if the reply has no valid grade and there is time left.
  * Streaming keeps the connection busy while Claude thinks, so a proxy doesn't time it out.
  */
-export async function gradeEssay(input: GradeInput, deadlineMs = Date.now() + 270_000): Promise<GradeResult> {
-  const ai = getAI()
+export async function gradeEssay(input: GradeInput, deadlineMs = Date.now() + 270_000, meter?: Meter): Promise<GradeResult> {
+  const ai = getAI('grade')
   if (!ai) throw new GradingError('No AI key set on the server.')
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userMessage(input) }]
   let usage = { input: 0, output: 0 }
@@ -110,6 +111,7 @@ export async function gradeEssay(input: GradeInput, deadlineMs = Date.now() + 27
       )
       .finalMessage()
     usage = { input: usage.input + message.usage.input_tokens, output: usage.output + message.usage.output_tokens }
+    meter?.add(ai.model, message.usage)
     const result = extract(message)
     if ('feedback' in result) return { feedback: result.feedback, band: overallBand(result.feedback), model: ai.model, usage }
     lastProblem = result.problem

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { generatePart } from './_lib/listening.js'
 import { authenticate, json } from './_lib/supabase.js'
+import { Meter, saveUsage } from './_lib/usage.js'
 import { ToolError } from './_lib/toolcall.js'
 
 const DAILY_LIMIT = 10 // new parts per account per 24 hours
@@ -39,8 +40,11 @@ export async function POST(request: Request) {
   if (created.error) return json(500, `Database error: ${created.error.message}`)
   const id: string = created.data.id
 
+  const meter = new Meter()
+  let ok = false
   try {
-    const r = await generatePart({ part, topic, explainLang }, started + BUDGET_MS)
+    const r = await generatePart({ part, topic, explainLang }, started + BUDGET_MS, meter)
+    ok = true
     const saved = await db.from('attempts').update({ status: 'draft', prompt: { part, topic, explain_lang: explainLang, set: r.set, model: r.model } }).eq('id', id)
     if (saved.error) return json(500, `The part was written, but saving failed: ${saved.error.message}`, { id })
     return Response.json({ id })
@@ -49,5 +53,7 @@ export async function POST(request: Request) {
     const message = err instanceof ToolError ? err.message : describeAIError(err)
     await db.from('attempts').update({ status: 'failed', feedback: { error: message } }).eq('id', id)
     return json(502, message, { id })
+  } finally {
+    await saveUsage(db, { feature: 'listening', meter, attemptId: id, ok })
   }
 }

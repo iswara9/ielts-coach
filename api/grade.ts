@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { gradeEssay, GradingError } from './_lib/grading.js'
 import { authenticate, json } from './_lib/supabase.js'
+import { Meter, saveUsage } from './_lib/usage.js'
 import { countWords, SUBMIT_MAX_WORDS, SUBMIT_MIN_WORDS } from './_lib/text.js'
 
 const DAILY_LIMIT = 10 // per account per 24 hours: a safety net against loops and double taps
@@ -53,8 +54,11 @@ export async function POST(request: Request) {
   if (created.error) return json(500, `Database error: ${created.error.message}`)
   const id: string = created.data.id
 
+  const meter = new Meter()
+  let ok = false
   try {
-    const r = await gradeEssay({ question, essay, words, explainLang, targetBand }, started + BUDGET_MS)
+    const r = await gradeEssay({ question, essay, words, explainLang, targetBand }, started + BUDGET_MS, meter)
+    ok = true
     const saved = await db
       .from('attempts')
       .update({
@@ -70,5 +74,7 @@ export async function POST(request: Request) {
     const message = err instanceof GradingError ? err.message : describeAIError(err)
     await db.from('attempts').update({ status: 'failed', feedback: { error: message } }).eq('id', id)
     return json(502, message, { id })
+  } finally {
+    await saveUsage(db, { feature: 'grade', meter, attemptId: id, ok })
   }
 }

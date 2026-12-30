@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AttemptCost } from '../components/AttemptCost'
 import { Link, useParams } from 'react-router-dom'
 import { SaveWordButton } from '../components/SaveWord'
 import { effectiveStatus, getSpeaking, isSpeakingFeedback, MODES, type SpeakingAttempt, type StoredSpeakingFeedback } from '../lib/speaking'
@@ -143,6 +144,7 @@ export function SpeakingFeedbackView({ attempt, feedback: f, back }: { attempt: 
       )}
 
       <Answers attempt={attempt} />
+      <AttemptCost attemptId={attempt.id} />
       <p className="text-xs text-muted">An AI estimate from a transcript, to guide your practice; not an official IELTS score.</p>
       <Link to={`/practice/speaking?mode=${attempt.prompt.mode}`} className="flex h-12 items-center justify-center rounded-xl bg-brand text-[15px] font-semibold text-white">Practise again</Link>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { AttemptCost } from '../components/AttemptCost'
 import { Link, useParams } from 'react-router-dom'
 import type { CriterionKey } from '../../api/_lib/feedback'
 import { SaveWordButton } from '../components/SaveWord'
@@ -168,6 +169,7 @@ export function FeedbackView({ attempt, feedback: f, back }: { attempt: Attempt;
         <p className="mt-3 text-sm leading-relaxed whitespace-pre-wrap">{attempt.answer.essay}</p>
       </details>
 
+      <AttemptCost attemptId={attempt.id} />
       <p className="text-xs text-muted">An AI estimate to guide your practice, not an official IELTS score.</p>
 
       <Link to="/practice/writing" className="flex h-12 items-center justify-center rounded-xl bg-brand text-[15px] font-semibold text-white">

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { generateSet, ReadingError } from './_lib/reading.js'
 import { authenticate, json } from './_lib/supabase.js'
+import { Meter, saveUsage } from './_lib/usage.js'
 
 const DAILY_LIMIT = 10 // new sets per account per 24 hours
 const BUDGET_MS = 280_000 // vercel.json allows this function 300 s
@@ -39,8 +40,11 @@ export async function POST(request: Request) {
   if (created.error) return json(500, `Database error: ${created.error.message}`)
   const id: string = created.data.id
 
+  const meter = new Meter()
+  let ok = false
   try {
-    const r = await generateSet({ focus, topic, explainLang }, started + BUDGET_MS)
+    const r = await generateSet({ focus, topic, explainLang }, started + BUDGET_MS, meter)
+    ok = true
     const saved = await db
       .from('attempts')
       .update({ status: 'draft', prompt: { focus, topic, explain_lang: explainLang, set: r.set, model: r.model } })
@@ -52,5 +56,7 @@ export async function POST(request: Request) {
     const message = err instanceof ReadingError ? err.message : describeAIError(err)
     await db.from('attempts').update({ status: 'failed', feedback: { error: message } }).eq('id', id)
     return json(502, message, { id })
+  } finally {
+    await saveUsage(db, { feature: 'reading', meter, attemptId: id, ok })
   }
 }

@@ -2,24 +2,44 @@
 // OCTA (Telkomsel) speaks the Anthropic API, so both providers use the official SDK:
 // only the key and base URL differ. Files under api/_lib are not deployed as routes.
 import Anthropic from '@anthropic-ai/sdk'
+import type { Feature } from './usage.js'
 
 /** Used when the provider does not name a model (the Anthropic Console option). */
 const DEFAULT_MODEL = 'claude-sonnet-5-5'
 
+/** Writing questions, quizzes and role-play: the app checks these answers itself, so a cheaper model can do them. */
+const FAST_FEATURES: ReadonlySet<Feature> = new Set(['reading', 'listening', 'quiz', 'check', 'talk'])
+
 export type Provider = 'octa' | 'anthropic'
 export type AI = { client: Anthropic; model: string; provider: Provider }
 
+/**
+ * The model for one feature, from the environment, first match wins:
+ * AI_MODEL_<FEATURE> (e.g. AI_MODEL_READING), then AI_FAST_MODEL for the fast features,
+ * then OCTA_MODEL, then the default. Grading (grade, speaking) uses OCTA_MODEL unless named itself.
+ */
+export function modelFor(feature: Feature | undefined, env: NodeJS.ProcessEnv = process.env): string {
+  const pick = (v: string | undefined) => v?.trim() || undefined
+  return (
+    (feature && pick(env[`AI_MODEL_${feature.toUpperCase()}`])) ||
+    (feature && FAST_FEATURES.has(feature) && pick(env.AI_FAST_MODEL)) ||
+    pick(env.OCTA_API_KEY ? env.OCTA_MODEL : undefined) ||
+    DEFAULT_MODEL
+  )
+}
+
 /** The configured provider, or null when no key is set. OCTA wins when both are set. */
-export function getAI(): AI | null {
-  const { OCTA_API_KEY, OCTA_BASE_URL, OCTA_MODEL, ANTHROPIC_API_KEY } = process.env
+export function getAI(feature?: Feature): AI | null {
+  const { OCTA_API_KEY, OCTA_BASE_URL, ANTHROPIC_API_KEY } = process.env
+  const model = modelFor(feature)
   if (OCTA_API_KEY) {
     if (!OCTA_BASE_URL) throw new Error('OCTA_API_KEY is set but OCTA_BASE_URL is missing.')
     // The SDK adds /v1/messages itself, so drop a trailing /v1 from the URL OCTA shows.
     const baseURL = OCTA_BASE_URL.replace(/\/+$/, '').replace(/\/v1$/, '')
-    return { provider: 'octa', model: OCTA_MODEL || DEFAULT_MODEL, client: new Anthropic({ apiKey: OCTA_API_KEY, baseURL }) }
+    return { provider: 'octa', model, client: new Anthropic({ apiKey: OCTA_API_KEY, baseURL }) }
   }
   if (ANTHROPIC_API_KEY) {
-    return { provider: 'anthropic', model: DEFAULT_MODEL, client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }) }
+    return { provider: 'anthropic', model, client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }) }
   }
   return null
 }
