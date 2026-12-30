@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { SaveFromText } from '../components/SaveWord'
 import {
   clearReadingDraft, effectiveStatus, focusLabel, getReading, loadReadingDraft, markQuestion, questionsOf, READING_MINUTES,
-  resetSet, roughBand, saveReadingDraft, saveResult, score, type Question, type ReadingAttempt, type ReadingSet as SetData, type Responses,
+  resetSet, roughBand, saveReadingDraft, saveResult, score, scoreByType, type Question, type ReadingAttempt, type ReadingSet as SetData, type Responses,
 } from '../lib/reading'
 
 const back = <Link to="/practice/reading" className="text-sm font-semibold text-brand">← Reading</Link>
@@ -95,7 +96,7 @@ export function Test({ attempt, set, onDone }: { attempt: ReadingAttempt; set: S
     setError(null)
     const { correct, total } = score(set, responses)
     const band = roughBand(correct, total)
-    const result = { responses, correct, total, minutes: Math.max(1, Math.round((Date.now() - startedAt) / 60_000)) }
+    const result = { responses, correct, total, by_type: scoreByType(set, responses), minutes: Math.max(1, Math.round((Date.now() - startedAt) / 60_000)) }
     const failed = await saveResult(attempt.id, result, band)
     setSaving(false)
     if (failed) {
@@ -362,6 +363,8 @@ export function Results({ attempt, set, onRetake }: { attempt: ReadingAttempt; s
           )
         })}
       </section>
+
+      <SaveFromText text={set.paragraphs.map((p) => p.text).join(' ')} source={`Reading · ${set.title}`} />
 
       <details className="rounded-xl border border-line p-4">
         <summary className="cursor-pointer text-sm font-semibold">Read the passage again</summary>

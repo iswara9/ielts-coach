@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { CriterionKey } from '../../api/_lib/feedback'
+import { SaveWordButton } from '../components/SaveWord'
 import { clearDraft, CUSTOM_ID, effectiveStatus, getAttempt, isFeedback, loadDraft, type Attempt, type StoredFeedback } from '../lib/writing'
 
 const CRITERIA: [CriterionKey, string][] = [
@@ -149,9 +150,12 @@ export function FeedbackView({ attempt, feedback: f, back }: { attempt: Attempt;
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">Useful vocabulary</h2>
           {f.useful_vocabulary.map((v, i) => (
-            <div key={i} className="rounded-xl border border-line p-3 text-sm">
-              <p><strong>{v.word}</strong> <span className="text-muted">· {v.meaning}</span></p>
-              <p className="mt-1 italic">{v.example}</p>
+            <div key={i} className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p><strong>{v.word}</strong> <span className="text-muted">· {v.meaning}</span></p>
+                <p className="mt-1 italic">{v.example}</p>
+              </div>
+              <SaveWordButton word={{ word: v.word, meaning: v.meaning, example: v.example, source: 'Writing feedback' }} />
             </div>
           ))}
         </section>

@@ -15,7 +15,7 @@ create table if not exists public.attempts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   exam text not null default 'IELTS',
-  section text not null check (section in ('reading', 'listening', 'writing', 'speaking', 'talk')),
+  section text not null,
   task_type text not null,
   prompt jsonb,          -- the question or task the AI generated
   answer jsonb,          -- your answer, essay text or transcript
@@ -36,6 +36,12 @@ create table if not exists public.saved_words (
   interval_days int not null default 0,
   created_at timestamptz not null default now()
 );
+
+-- Which practice areas a row can belong to. Redefined here so new areas (like 'vocab', phase 5)
+-- reach databases created before them.
+alter table public.attempts drop constraint if exists attempts_section_check;
+alter table public.attempts add constraint attempts_section_check
+  check (section in ('reading', 'listening', 'writing', 'speaking', 'talk', 'vocab'));
 
 alter table public.profiles enable row level security;
 alter table public.attempts enable row level security;

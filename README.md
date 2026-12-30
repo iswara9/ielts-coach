@@ -145,6 +145,18 @@ Cost and limits: a new set costs roughly Rp2,000–2,500 of OCTA tokens (more th
 
 How the answer key is kept honest: before a set is saved, the server checks it against the passage. Every TRUE/FALSE answer must quote its evidence word for word, every gap answer must be copied from the passage within the word limit, and every paragraph needs exactly one heading. If anything fails, Claude is told what to fix and tries again. Gap answers are marked like the real test: capitals and a leading "the/a" are ignored, but going over the word limit is wrong. The answer key is stored with the set in your account, so it is visible in the database: fine for a personal practice app.
 
+## Phase 5: Vocabulary and Progress
+
+One step: **run `supabase/schema.sql` again** (Supabase → SQL Editor → paste → Run). It lets the database store word quizzes; everything else is unchanged and your data stays. Flashcards and Progress make no AI calls, so they cost nothing; the word quiz does (below).
+
+**Saving words.** Tap **Save** next to a word in your Writing feedback, or type a word under **Save a word from this passage** after a Reading set (the sentence it appears in is kept as the example). You can also add words yourself on the **Vocabulary** tab. The same word is never saved twice.
+
+**Flashcards.** Vocabulary → **Start review** shows each due word; say the meaning, tap **Show meaning**, then grade yourself. The buttons show when the word comes back: *Again* (10 minutes), *Hard*, *Good* (1 day, then 3, 8, 20 days…) or *Easy* (longer). Words fall due at midnight, so "tomorrow" means any time tomorrow. Home shows how many words are waiting.
+
+**Advanced word quiz.** Vocabulary → **Advanced word quiz**: choose C1, C2 or a mix. The AI picks 10 words useful for IELTS that you have not met before (not in earlier quizzes or your saved words, including other forms of them) and writes four meanings for each. After each guess you see the right meaning, an Indonesian equivalent, an example, common collocations and a usage tip, with a **Save** button for your flashcards. Then **Now use them**: write your own sentence with any of the words and tap **Check my sentences**; the AI rates each one (Good / Almost / Try again), explains why and suggests a better version. Only new or changed sentences are sent, up to 3 checks per quiz. A quiz costs about Rp1,000–1,500 and takes about a minute; a sentence check is cheaper. 15 quizzes per 24 hours. CEFR levels are the AI's judgement, a good guide rather than an official list.
+
+**Progress tab.** Your estimated band for Writing and Reading (the average of your last three results, to the nearest half band), a chart of bands over time with your target as a dashed line, and *Where to focus*: your reading accuracy per question type and your average Writing criteria over the last five essays, with the weakest of each named. Per-type reading accuracy counts sets finished from phase 5 on.
+
 ---
 
 ## Project map
@@ -152,7 +164,7 @@ How the answer key is kept honest: before a set is saved, the server checks it a
 | Path | What it is |
 | --- | --- |
 | `src/components/Layout.tsx` | Bottom tabs on phone, sidebar on laptop |
-| `src/pages/` | Home, Practice, Settings, Sign-in, Welcome; Talk, Vocabulary, Progress are placeholders |
+| `src/pages/` | Home, Practice, Settings, Sign-in, Welcome, Vocabulary, Progress; Talk is a placeholder |
 | `src/lib/settings.tsx` | Settings on the device, synced with your Supabase profile when signed in |
 | `src/lib/profile.ts` | Settings fields, and the rule for which copy wins when the laptop and phone differ |
 | `src/pages/Welcome.tsx` | First-time setup: target band, test date, explanation language |
@@ -172,6 +184,12 @@ How the answer key is kept honest: before a set is saved, the server checks it a
 | `src/lib/reading.ts` | Topics, marking, the score-to-band table, answers in progress saved on the device |
 | `src/pages/Reading*.tsx` | Choose question types, take the set with a timer, see answers with explanations |
 | `src/lib/attempts.ts` | Helpers shared by Writing and Reading |
+| `src/lib/vocab.ts`, `src/lib/schedule.ts` | Saved words, and the spaced-repetition rule for when each comes back |
+| `src/pages/Vocabulary.tsx`, `src/components/SaveWord.tsx` | Flashcard review, the word list, and the Save buttons on Writing and Reading |
+| `src/lib/progress.ts`, `src/pages/Progress.tsx` | Band estimates and weakest areas from your finished attempts |
+| `api/vocab.ts`, `api/_lib/vocabquiz.ts` | POST /api/vocab: writes a C1–C2 quiz (checked: unseen words, four distinct options, the word in its example; options shuffled on the server) and checks your sentences |
+| `src/lib/quiz.ts`, `src/pages/VocabQuiz.tsx` | Taking the quiz, the results, and writing your own sentences |
+| `src/components/Charts.tsx` | The band-over-time line chart and the bar lists, drawn in SVG without a chart library |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
 ## Next phases
@@ -181,7 +199,7 @@ How the answer key is kept honest: before a set is saved, the server checks it a
 | 2 ✓ | Save Settings to Supabase so both devices share them; first-time setup (target band, test date) |
 | 3 ✓ | IELTS Writing Task 2 with AI grading through `/api/grade`, Grading and Feedback screens |
 | 4 ✓ | Reading practice sets written by AI, with checked answer keys, marking and explanations |
-| 5 | Vocabulary flashcards and Progress charts |
+| 5 ✓ | Vocabulary flashcards with spaced repetition, C1–C2 word quizzes with sentence feedback, Progress charts and weakest areas |
 | 6 | Listening with text-to-speech |
 | 7 | Speaking, Talk role-play, shadowing and pronunciation |
 | 8 | Full mock test |

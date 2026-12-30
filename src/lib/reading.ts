@@ -34,7 +34,8 @@ export const randomTopic = () => TOPICS[Math.floor(Math.random() * TOPICS.length
 
 export type ReadingPrompt = { focus: Focus; topic: string; explain_lang: 'en' | 'id'; set?: ReadingSet; model?: string }
 export type Responses = Record<string, string>
-export type ReadingAnswer = { responses: Responses; correct: number; total: number; minutes: number | null }
+export type TypeScore = Partial<Record<Question['kind'], [correct: number, total: number]>>
+export type ReadingAnswer = { responses: Responses; correct: number; total: number; by_type?: TypeScore; minutes: number | null }
 
 export type ReadingAttempt = {
   id: string
@@ -174,6 +175,16 @@ export function score(set: ReadingSet, responses: Responses) {
   const qs = questionsOf(set)
   const correct = qs.filter((q) => markQuestion(q, responses[q.key], set.completion_word_limit).correct).length
   return { correct, total: qs.length }
+}
+
+/** Correct and total per question type, kept with the result for the Progress page. */
+export function scoreByType(set: ReadingSet, responses: Responses): TypeScore {
+  const out: TypeScore = {}
+  for (const q of questionsOf(set)) {
+    const [c, t] = out[q.kind] ?? [0, 0]
+    out[q.kind] = [c + (markQuestion(q, responses[q.key], set.completion_word_limit).correct ? 1 : 0), t + 1]
+  }
+  return out
 }
 
 // IELTS Academic Reading: raw score out of 40 to band (the commonly published conversion).

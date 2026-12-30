@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { syncEnabled } from '../lib/supabase'
 import { daysUntil } from '../lib/profile'
 import { useExplain, useSettings } from '../lib/settings'
+import { countDue } from '../lib/vocab'
 
 // Mirrors AICheck in api/_lib/ai.ts (kept separate so no server code reaches the browser).
 type AICheck =
@@ -19,6 +20,11 @@ export default function Home() {
   const explain = useExplain()
   const { dailyMinutes, targetBand, testDate, sync, syncError } = useSettings()
   const [ping, setPing] = useState<Ping | 'offline'>(null)
+  const [due, setDue] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (session) countDue().then(setDue)
+  }, [session])
 
   useEffect(() => {
     fetch('/api/ping')
@@ -57,6 +63,15 @@ export default function Home() {
           Start writing <ArrowIcon />
         </Link>
       </section>
+
+      {!!due && (
+        <Link to="/vocabulary" className="flex items-center justify-between rounded-2xl border-2 border-brand bg-mint px-4 py-3 text-brand-dark">
+          <span className="text-[15px] font-semibold">
+            {explain({ en: `${due} word${due === 1 ? '' : 's'} to review`, id: `${due} kosakata untuk diulang` })}
+          </span>
+          <ArrowIcon />
+        </Link>
+      )}
 
       <section className="rounded-2xl border border-line">
         <h2 className="border-b border-line px-4 py-3 text-[15px] font-bold">Setup check</h2>
