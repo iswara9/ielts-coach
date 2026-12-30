@@ -35,3 +35,27 @@ export function makeUtterance(text: string): UtteranceLike {
 export function browserSynth() {
   return window.speechSynthesis as unknown as { speak(u: UtteranceLike): void; cancel(): void; readonly speaking: boolean }
 }
+
+/** Speaks one piece of text and resolves when it has finished (or after a safety timeout). */
+export function speakText(text: string, pick: { voice: unknown; lang: string; pitch: number }, rate = 1): Promise<void> {
+  return new Promise((resolve) => {
+    if (!speechSupported()) return resolve()
+    const synth = browserSynth()
+    synth.cancel()
+    const u = makeUtterance(text)
+    u.voice = pick.voice
+    u.lang = pick.lang
+    u.pitch = pick.pitch
+    u.rate = rate
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      resolve()
+    }
+    u.onend = finish
+    u.onerror = finish
+    setTimeout(finish, (text.split(/\s+/).length / (2.4 * rate)) * 1000 + 4000)
+    synth.speak(u)
+  })
+}

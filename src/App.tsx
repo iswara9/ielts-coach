@@ -2,7 +2,6 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import { SettingsProvider } from './lib/settings'
-import ComingSoon from './pages/ComingSoon'
 import Home from './pages/Home'
 import ListeningHome from './pages/ListeningHome'
 import ListeningPart from './pages/ListeningPart'
@@ -11,6 +10,13 @@ import Progress from './pages/Progress'
 import ReadingHome from './pages/ReadingHome'
 import ReadingSet from './pages/ReadingSet'
 import Settings from './pages/Settings'
+import Shadowing from './pages/Shadowing'
+import Sounds from './pages/Sounds'
+import SpeakingHome from './pages/SpeakingHome'
+import SpeakingResult from './pages/SpeakingResult'
+import SpeakingTest from './pages/SpeakingTest'
+import Talk from './pages/Talk'
+import TalkRole from './pages/TalkRole'
 import Vocabulary from './pages/Vocabulary'
 import QuizHome, { QuizRun } from './pages/VocabQuiz'
 import SignIn from './pages/SignIn'
@@ -33,13 +39,16 @@ export default function App() {
               <Route path="practice/listening/part/:id" element={<ListeningPart />} />
               <Route path="practice/reading" element={<ReadingHome />} />
               <Route path="practice/reading/set/:id" element={<ReadingSet />} />
+              <Route path="practice/speaking" element={<SpeakingHome />} />
+              <Route path="practice/speaking/test" element={<SpeakingTest />} />
+              <Route path="practice/speaking/result/:id" element={<SpeakingResult />} />
               <Route path="practice/writing" element={<WritingHome />} />
               <Route path="practice/writing/task/:promptId" element={<WritingTask />} />
               <Route path="practice/writing/result/:id" element={<WritingResult />} />
-              <Route
-                path="talk"
-                element={<ComingSoon title="Talk" what="Role-play everyday situations (coffee shop, supermarket, sport shop…), plus shadowing and pronunciation drills." phase={7} />}
-              />
+              <Route path="talk" element={<Talk />} />
+              <Route path="talk/role/:scenario" element={<TalkRole />} />
+              <Route path="talk/shadowing" element={<Shadowing />} />
+              <Route path="talk/sounds" element={<Sounds />} />
               <Route path="vocabulary" element={<Vocabulary />} />
               <Route path="vocabulary/quiz" element={<QuizHome />} />
               <Route path="vocabulary/quiz/:id" element={<QuizRun />} />

@@ -169,6 +169,18 @@ Cost and limits: a new part costs roughly Rp3,000–4,000 of OCTA tokens, the mo
 
 How the answer key is kept honest: every gap answer must be said in the script exactly as written and fit the word limit, every answer must quote the line it comes from, and the questions must follow the order of the audio. If anything fails, Claude is told what to fix and tries again. Device voices are clear but less natural than real IELTS recordings, so also practise with official materials.
 
+## Phase 7: Speaking, Talk, shadowing and sounds
+
+Nothing new to set up if you ran `supabase/schema.sql` again in phase 5 (it already allows the `speaking` and `talk` sections). Speech recognition needs **Chrome** (Android or Mac) or **Safari**, and an internet connection: the browser sends your voice to Google or Apple to turn it into text. Allow the microphone the first time you're asked.
+
+**Practice → Speaking**: choose Part 1, Part 2, Part 3 or the full test. The examiner reads each question aloud with a device voice, then your microphone switches on; tap the red button when you have finished (answers also stop by themselves after 45 s in Part 1, 2 minutes in Part 2 and 75 s in Part 3). In Part 2 you see the cue card, get one minute to prepare with a notes box, then speak. After each answer you see what the app heard and can answer again. At the end the AI grades **Fluency and Coherence, Lexical Resource, and Grammatical Range and Accuracy** from the transcript, with words per minute and long pauses for each answer, and gives better versions of your answers and useful phrases to save; the band also appears on the Progress tab. The AI cannot hear you, so **Pronunciation is not scored**: the band is the IELTS-rounded average of the other three, and odd words the recogniser may have misheard are listed as hints. An unfinished test is kept on the device, so you can continue later.
+
+**Talk tab**: everyday role-plays (coffee shop, supermarket, pharmacy, train station, hotel, restaurant, doctor, renting a flat, sports shop, small talk with a classmate). The other person speaks with a device voice; you answer by voice or by typing. After each of your turns you get a short tip and a more natural way to say it, and at the end a summary with phrases to save.
+
+**Shadowing** (in Talk): listen to a sentence, say it straight after, and see which words were heard correctly. Sets cover speaking-test phrases, word endings, *th*, *v/f/w*, word stress and linking. **Sounds**: minimal pairs (ship/sheep, think/sink, very/ferry, right/light...). *Hear it* plays one word and you choose which; *Say it* checks whether the recogniser heard the word you meant. Best scores stay on the device.
+
+Cost and limits: a Talk turn costs about Rp50 (20 conversations a day, 20 turns each); grading a speaking test costs roughly Rp1,000–2,000 and takes about a minute (10 a day). Shadowing and Sounds use no AI and cost nothing. Speech recognition is a guide, not an examiner: it can fix your grammar or mishear accents, so treat word-by-word results as hints.
+
 ---
 
 ## Project map
@@ -176,7 +188,7 @@ How the answer key is kept honest: every gap answer must be said in the script e
 | Path | What it is |
 | --- | --- |
 | `src/components/Layout.tsx` | Bottom tabs on phone, sidebar on laptop |
-| `src/pages/` | Home, Practice, Settings, Sign-in, Welcome, Vocabulary, Progress; Talk is a placeholder |
+| `src/pages/` | Home, Practice, Settings, Sign-in, Welcome, Vocabulary, Progress, Talk |
 | `src/lib/settings.tsx` | Settings on the device, synced with your Supabase profile when signed in |
 | `src/lib/profile.ts` | Settings fields, and the rule for which copy wins when the laptop and phone differ |
 | `src/pages/Welcome.tsx` | First-time setup: target band, test date, explanation language |
@@ -205,6 +217,12 @@ How the answer key is kept honest: every gap answer must be said in the script e
 | `api/_lib/toolcall.ts` | Shared by quiz and listening: one AI request answered through a tool, checked, with fix-up retries |
 | `src/lib/speech.ts`, `src/lib/useVoices.ts` | Picks a device voice per speaker and plays the script line by line (pause, replay, speed) |
 | `src/lib/listening.ts`, `src/pages/Listening*.tsx` | Topics, marking, the Listening band table; choose a part, listen and answer, see the transcript |
+| `api/speaking.ts`, `api/_lib/speaking.ts` | POST /api/speaking: grades a speaking test from its transcript (3 criteria, no Pronunciation band) |
+| `api/talk.ts`, `api/_lib/talk.ts`, `api/_lib/scenarios.ts` | POST /api/talk: the next line of a role-play, with a tip on your last turn |
+| `src/lib/recognition.ts`, `src/lib/useListener.ts`, `src/components/Mic.tsx` | Speech-to-text: keeps listening through short pauses, counts long pauses, compares words for shadowing |
+| `src/lib/speakingBank.ts`, `src/lib/speaking.ts`, `src/pages/Speaking*.tsx` | Questions and cue cards, the test with the examiner's voice, and the feedback |
+| `src/lib/talk.ts`, `src/pages/Talk*.tsx` | Choose a role-play and hold the conversation |
+| `src/lib/drills.ts`, `src/pages/Shadowing.tsx`, `src/pages/Sounds.tsx` | Shadowing sentences and minimal pairs, with best scores on the device |
 | `src/components/Charts.tsx` | The band-over-time line chart and the bar lists, drawn in SVG without a chart library |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, all private per user |
 
@@ -217,5 +235,5 @@ How the answer key is kept honest: every gap answer must be said in the script e
 | 4 ✓ | Reading practice sets written by AI, with checked answer keys, marking and explanations |
 | 5 ✓ | Vocabulary flashcards with spaced repetition, C1–C2 word quizzes with sentence feedback, Progress charts and weakest areas |
 | 6 ✓ | Listening parts 1–4 written by AI, read aloud by the device's voices, with test and practice modes |
-| 7 | Speaking, Talk role-play, shadowing and pronunciation |
+| 7 ✓ | Speaking test with AI feedback, Talk role-plays, shadowing and minimal-pair pronunciation drills |
 | 8 | Full mock test |

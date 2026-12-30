@@ -17,6 +17,12 @@
     },
     "api/listening.ts": {
       "maxDuration": 300
+    },
+    "api/talk.ts": {
+      "maxDuration": 60
+    },
+    "api/speaking.ts": {
+      "maxDuration": 300
     }
   }
 }

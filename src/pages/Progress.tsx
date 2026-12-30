@@ -34,7 +34,7 @@ export default function Progress() {
       <div className="flex flex-col gap-4">
         {header}
         <div className="rounded-2xl bg-mint p-4 text-sm text-brand-dark">
-          <Link to="/sign-in" className="font-semibold underline">Sign in</Link> to see your progress. It is built from your graded essays and reading sets.
+          <Link to="/sign-in" className="font-semibold underline">Sign in</Link> to see your progress. It is built from your graded practice in every section.
         </div>
       </div>
     )
@@ -47,6 +47,7 @@ export default function Progress() {
     { name: 'Writing', color: SERIES_COLORS[0], points: s.writing.points },
     { name: 'Reading', color: SERIES_COLORS[1], points: s.reading.points },
     { name: 'Listening', color: SERIES_COLORS[2], points: s.listening.points },
+    { name: 'Speaking', color: SERIES_COLORS[3], points: s.speaking.points },
   ]
   const live = series.filter((x) => x.points.length > 0)
 
@@ -54,11 +55,12 @@ export default function Progress() {
     <div className="flex flex-col gap-5">
       {header}
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Tile label="Writing" value={s.writing.estimate} count={s.writing.points.length} unit="essay" target={targetBand} to="/practice/writing" />
         <Tile label="Reading" value={s.reading.estimate} count={s.reading.points.length} unit="set" target={targetBand} to="/practice/reading" />
         <Tile label="Listening" value={s.listening.estimate} count={s.listening.points.length} unit="part" target={targetBand} to="/practice/listening" />
-        <Link to="/vocabulary" className="flex flex-col gap-1 rounded-2xl border border-line p-3 hover:border-brand">
+        <Tile label="Speaking" value={s.speaking.estimate} count={s.speaking.points.length} unit="test" target={targetBand} to="/practice/speaking" />
+        <Link to="/vocabulary" className="col-span-2 flex flex-col sm:col-span-1 gap-1 rounded-2xl border border-line p-3 hover:border-brand">
           <p className="text-xs font-semibold text-muted">Words due</p>
           <p className="text-[28px] leading-none font-bold tabular-nums">{due ?? '–'}</p>
           <p className="text-xs text-muted">to review</p>
@@ -69,8 +71,9 @@ export default function Progress() {
       {live.length === 0 ? (
         <section className="rounded-2xl bg-mint p-5 text-sm text-brand-dark">
           Nothing to chart yet. Finish a <Link to="/practice/writing" className="font-semibold underline">Writing essay</Link>, a{' '}
-          <Link to="/practice/reading" className="font-semibold underline">Reading set</Link> or a{' '}
-          <Link to="/practice/listening" className="font-semibold underline">Listening part</Link> and your bands will appear here.
+          <Link to="/practice/reading" className="font-semibold underline">Reading set</Link>, a{' '}
+          <Link to="/practice/listening" className="font-semibold underline">Listening part</Link> or a{' '}
+          <Link to="/practice/speaking" className="font-semibold underline">Speaking test</Link> and your bands will appear here.
         </section>
       ) : (
         <section className="flex flex-col gap-3 rounded-2xl border border-line p-4">

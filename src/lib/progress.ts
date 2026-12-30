@@ -89,5 +89,5 @@ export function summarize(rows: ProgressRow[]) {
   const weakType = readingTypes.filter((s) => s.total >= 5).sort((a, b) => a.correct / a.total - b.correct / b.total)[0] ?? null
   const weakCriterion = writingCriteria.length ? [...writingCriteria].sort((a, b) => a.avg - b.avg)[0] : null
 
-  return { writing: section('writing'), reading: section('reading'), listening: section('listening'), readingTypes, writingCriteria, weakType, weakCriterion }
+  return { writing: section('writing'), reading: section('reading'), listening: section('listening'), speaking: section('speaking'), readingTypes, writingCriteria, weakType, weakCriterion }
 }
