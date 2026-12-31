@@ -1,4 +1,5 @@
 // Saved words (the saved_words table) and flashcard reviews.
+import { needsIndonesian } from '../../api/_lib/text'
 import { accessToken } from './attempts'
 import { dueAfter, nextInterval, type Grade } from './schedule'
 import { supabase } from './supabase'
@@ -48,8 +49,8 @@ export async function addWord(w: NewWord): Promise<{ ok: true; existed: boolean;
   return error ? { ok: false, error: error.message } : { ok: true, existed: false, id: data.id as string, needsMeaning: !meaning }
 }
 
-/** Words the AI can complete: no meaning, or no example. */
-export const isIncomplete = (w: Pick<Word, 'meaning' | 'example'>) => !w.meaning?.trim() || !w.example?.trim()
+/** Words the AI can complete: no meaning, no example, or an AI meaning without the Indonesian word. */
+export const isIncomplete = (w: Pick<Word, 'meaning' | 'example'>) => !w.meaning?.trim() || !w.example?.trim() || needsIndonesian(w.meaning)
 export const DEFINE_BATCH = 20
 
 /**

@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { authenticate, json } from './_lib/supabase.js'
 import { Meter, saveUsage } from './_lib/usage.js'
-import { countWords } from './_lib/text.js'
+import { countWords, needsIndonesian } from './_lib/text.js'
 import { checkSentences, defineWords, generateQuiz, QUIZ_SIZE, QuizError, type QuizItem } from './_lib/vocabquiz.js'
 
 const DAILY_QUIZZES = 15
@@ -47,14 +47,14 @@ export async function POST(request: Request) {
 
     const rows = await db.from('saved_words').select('id, word, meaning, example').in('id', body.ids)
     if (rows.error) return json(500, `Database error: ${rows.error.message}`)
-    const todo = rows.data.filter((w) => !w.meaning?.trim() || !w.example?.trim())
+    const todo = rows.data.filter((w) => !w.meaning?.trim() || !w.example?.trim() || needsIndonesian(w.meaning))
     if (todo.length === 0) return Response.json({ words: [] })
 
     const meter = new Meter()
     let ok = false
     try {
       const defs = await defineWords(
-        { explainLang: body.explainLang, items: todo.map((w, i) => ({ index: i + 1, word: w.word, context: w.example?.trim() || null })) },
+        { items: todo.map((w, i) => ({ index: i + 1, word: w.word, sense: w.meaning?.trim() || null, context: w.example?.trim() || null })) },
         started + BUDGET_MS,
         meter,
       )
@@ -63,8 +63,10 @@ export async function POST(request: Request) {
       for (const d of defs) {
         const w = todo[d.index - 1]
         if (!w) continue
-        // Only fill what is empty: never replace what the learner wrote or saved.
-        const meaning = w.meaning?.trim() || d.meaning
+        // Only fill what is empty: never replace what the learner wrote or saved. An AI meaning
+        // without the Indonesian word gets it added at the end.
+        const old = w.meaning?.trim()
+        const meaning = !old ? d.meaning : needsIndonesian(old) && d.translation ? `${old} · ${d.translation}` : old
         const example = w.example?.trim() || d.example
         const saved = await db.from('saved_words').update({ meaning, example }).eq('id', w.id)
         if (saved.error) return json(500, `Saving the meanings failed: ${saved.error.message}`)

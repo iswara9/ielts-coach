@@ -204,8 +204,8 @@ export function FillMeanings({ words, onFilled }: { words: Word[]; onFilled: (fi
     <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
       {missing.length > 0 && (
         <>
-          <p className="text-sm"><b>{missing.length} word{missing.length === 1 ? '' : 's'}</b> {missing.length === 1 ? 'has' : 'have'} no meaning or example yet.</p>
-          <p className="text-xs text-muted">The AI writes a short definition{explainLang === 'id' ? ' with the Indonesian word' : ''} and an example, using the sentence you saved it from to pick the right sense. It only fills what is empty.</p>
+          <p className="text-sm"><b>{missing.length} word{missing.length === 1 ? '' : 's'}</b> {missing.length === 1 ? 'is' : 'are'} missing a meaning, an example or the Indonesian word.</p>
+          <p className="text-xs text-muted">The AI writes a short definition with the Indonesian word, and an example, using the sentence you saved it from to pick the right sense. It only fills what is missing and never changes what you wrote.</p>
           <button type="button" onClick={fill} disabled={busy} className="h-11 self-start rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Working…' : 'Fill in with AI'}</button>
         </>
       )}

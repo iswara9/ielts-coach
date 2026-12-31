@@ -169,12 +169,12 @@ const DefineSchema = z.object({
 })
 const DEFINE_TOOL = tool('record_definitions', 'Record a definition for every word. Call it once.', DefineSchema)
 const DEFINE_SYSTEM = `You write short dictionary entries for an IELTS candidate's personal word list (learner's dictionary style, B2–C2 level).
-For each word: choose the sense that fits the context sentence if one is given (otherwise the most common sense in academic or everyday English), write a plain definition a learner understands, the closest Indonesian equivalent, and a natural example sentence. Phrases and phrasal verbs are defined as a whole.
+For each word: use the meaning if one is given; otherwise choose the sense that fits the context sentence if one is given (otherwise the most common sense in academic or everyday English), write a plain definition a learner understands, the closest Indonesian equivalent, and a natural example sentence. Phrases and phrasal verbs are defined as a whole.
 If an entry is not a real English word or phrase (a typo, a name), give the most likely intended word in the meaning, starting with "Did you mean ...?".
 Record everything by calling record_definitions once, with one entry for every number.`
 
-export type DefineInput = { index: number; word: string; context: string | null }
-export type Definition = { index: number; meaning: string; example: string }
+export type DefineInput = { index: number; word: string; context: string | null; sense?: string | null }
+export type Definition = { index: number; meaning: string; translation: string; example: string }
 
 /** Does the sentence contain the word or a form of it (stems of 5+ letters match by prefix)? */
 export function usesWord(sentence: string, word: string): boolean {
@@ -186,8 +186,8 @@ export function usesWord(sentence: string, word: string): boolean {
     .every((p) => s.includes(p.length >= 6 ? p.slice(0, Math.max(5, p.length - 3)) : p))
 }
 
-export async function defineWords(req: { items: DefineInput[]; explainLang: Lang }, deadline: number, meter?: Meter): Promise<Definition[]> {
-  const list = req.items.map((w) => `${w.index}. ${w.word}${w.context ? `\n   Context: ${w.context}` : ''}`).join('\n')
+export async function defineWords(req: { items: DefineInput[] }, deadline: number, meter?: Meter): Promise<Definition[]> {
+  const list = req.items.map((w) => `${w.index}. ${w.word}${w.sense ? `\n   Meaning: ${w.sense}` : ''}${w.context ? `\n   Context: ${w.context}` : ''}`).join('\n')
   const want = req.items.map((w) => w.index).sort((a, b) => a - b).join(',')
   const r = await callTool({
     feature: 'define',
@@ -211,7 +211,8 @@ export async function defineWords(req: { items: DefineInput[]; explainLang: Lang
   })
   return r.value.words.map((d) => ({
     index: d.index,
-    meaning: `(${d.part_of_speech.trim()}) ${d.meaning.trim()}${req.explainLang === 'id' && d.translation.trim() ? ` · ${d.translation.trim()}` : ''}`,
+    meaning: `(${d.part_of_speech.trim()}) ${d.meaning.trim()}${d.translation.trim() ? ` · ${d.translation.trim()}` : ''}`,
+    translation: d.translation.trim(),
     example: d.example.trim(),
   }))
 }
