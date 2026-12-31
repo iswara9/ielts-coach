@@ -1,4 +1,5 @@
 // Saved words (the saved_words table) and flashcard reviews.
+import { accessToken } from './attempts'
 import { dueAfter, nextInterval, type Grade } from './schedule'
 import { supabase } from './supabase'
 
@@ -30,7 +31,7 @@ export async function countDue(): Promise<number | null> {
 export type NewWord = { word: string; meaning?: string | null; example?: string | null; source?: string | null }
 
 /** Saves a word unless it is already saved (same spelling, ignoring capitals). */
-export async function addWord(w: NewWord): Promise<{ ok: true; existed: boolean } | { ok: false; error: string }> {
+export async function addWord(w: NewWord): Promise<{ ok: true; existed: boolean; id?: string; needsMeaning?: boolean } | { ok: false; error: string }> {
   if (!supabase) return { ok: false, error: 'Sign in to save words.' }
   const word = w.word.trim().replace(/\s+/g, ' ')
   if (!word) return { ok: false, error: 'Type the word first.' }
@@ -38,13 +39,38 @@ export async function addWord(w: NewWord): Promise<{ ok: true; existed: boolean 
   const found = await supabase.from('saved_words').select('id').ilike('word', pattern).limit(1)
   if (found.error) return { ok: false, error: found.error.message }
   if (found.data.length) return { ok: true, existed: true }
-  const { error } = await supabase.from('saved_words').insert({
-    word,
-    meaning: w.meaning?.trim() || null,
-    example: w.example?.trim() || null,
-    source: w.source?.trim() || null,
-  })
-  return error ? { ok: false, error: error.message } : { ok: true, existed: false }
+  const meaning = w.meaning?.trim() || null
+  const { data, error } = await supabase
+    .from('saved_words')
+    .insert({ word, meaning, example: w.example?.trim() || null, source: w.source?.trim() || null })
+    .select('id')
+    .single()
+  return error ? { ok: false, error: error.message } : { ok: true, existed: false, id: data.id as string, needsMeaning: !meaning }
+}
+
+/** Words the AI can complete: no meaning, or no example. */
+export const isIncomplete = (w: Pick<Word, 'meaning' | 'example'>) => !w.meaning?.trim() || !w.example?.trim()
+export const DEFINE_BATCH = 20
+
+/**
+ * Has the AI fill in missing meanings and examples (never replacing what is there).
+ * Returns the filled-in fields, or an error message.
+ */
+export async function defineWords(ids: string[], explainLang: 'en' | 'id'): Promise<{ words: { id: string; meaning: string; example: string }[] } | { error: string }> {
+  const token = await accessToken()
+  if (!token) return { error: 'Sign in to use the AI.' }
+  try {
+    const res = await fetch('/api/vocab', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'define', ids: ids.slice(0, DEFINE_BATCH), explainLang }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) return data
+    return { error: typeof data.error === 'string' ? data.error : `The server answered HTTP ${res.status}.` }
+  } catch {
+    return { error: 'The connection dropped. Check your internet and try again.' }
+  }
 }
 
 export async function deleteWord(id: string): Promise<string | null> {

@@ -13,6 +13,7 @@ export type ProgressRow = {
   lr: number | null
   gra: number | null
   by_type: TypeScore | null
+  mock_id?: string | null
 }
 
 export async function fetchProgress(): Promise<ProgressRow[]> {
@@ -20,14 +21,15 @@ export async function fetchProgress(): Promise<ProgressRow[]> {
   const { data, error } = await supabase
     .from('attempts')
     .select(
-      'id, created_at, section, task_type, band, tr:feedback->task_response->band, cc:feedback->coherence_cohesion->band, lr:feedback->lexical_resource->band, gra:feedback->grammatical_range_accuracy->band, by_type:answer->by_type',
+      'id, created_at, section, task_type, band, tr:feedback->task_response->band, cc:feedback->coherence_cohesion->band, lr:feedback->lexical_resource->band, gra:feedback->grammatical_range_accuracy->band, by_type:answer->by_type, mock_id:prompt->>mock_id',
     )
     .eq('status', 'done')
     .not('band', 'is', null)
     .order('created_at', { ascending: true })
     .limit(500)
   if (error) throw new Error(error.message)
-  return (data ?? []) as ProgressRow[]
+  // A mock's Reading and Listening parts only count together, in the mock's own result.
+  return ((data ?? []) as ProgressRow[]).filter((r) => !(r.mock_id && (r.section === 'reading' || r.section === 'listening')))
 }
 
 export const roundHalf = (x: number) => Math.round(x * 2) / 2
@@ -89,5 +91,5 @@ export function summarize(rows: ProgressRow[]) {
   const weakType = readingTypes.filter((s) => s.total >= 5).sort((a, b) => a.correct / a.total - b.correct / b.total)[0] ?? null
   const weakCriterion = writingCriteria.length ? [...writingCriteria].sort((a, b) => a.avg - b.avg)[0] : null
 
-  return { writing: section('writing'), reading: section('reading'), listening: section('listening'), speaking: section('speaking'), readingTypes, writingCriteria, weakType, weakCriterion }
+  return { writing: section('writing'), reading: section('reading'), listening: section('listening'), speaking: section('speaking'), mock: section('mock'), readingTypes, writingCriteria, weakType, weakCriterion }
 }

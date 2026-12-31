@@ -43,7 +43,7 @@ create table if not exists public.ai_usage (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   attempt_id uuid references public.attempts (id) on delete set null,
-  feature text not null,      -- grade, speaking, reading, listening, quiz, check, talk
+  feature text not null,      -- grade, speaking, reading, listening, quiz, check, define, talk
   model text not null,
   requests int not null default 1,   -- more than 1 when the AI had to fix its answer
   input_tokens int not null default 0,
@@ -53,11 +53,12 @@ create table if not exists public.ai_usage (
   created_at timestamptz not null default now()
 );
 
--- Which practice areas a row can belong to. Redefined here so new areas (like 'vocab', phase 5)
+-- Which practice areas a row can belong to ('mock' is a full mock test, phase 8). Redefined here so new areas
 -- reach databases created before them.
+-- Parts of a mock test are normal rows whose prompt has a mock_id.
 alter table public.attempts drop constraint if exists attempts_section_check;
 alter table public.attempts add constraint attempts_section_check
-  check (section in ('reading', 'listening', 'writing', 'speaking', 'talk', 'vocab'));
+  check (section in ('reading', 'listening', 'writing', 'speaking', 'talk', 'vocab', 'mock'));
 
 alter table public.profiles enable row level security;
 alter table public.attempts enable row level security;

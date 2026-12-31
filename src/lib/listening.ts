@@ -45,6 +45,7 @@ export async function listListening() {
     .from('attempts')
     .select('id, created_at, status, band, part:prompt->part, topic:prompt->>topic, title:prompt->set->>title, correct:answer->correct, total:answer->total')
     .eq('section', 'listening')
+    .is('prompt->>mock_id', null) // parts of a mock test are listed with the mock
     .order('created_at', { ascending: false })
     .limit(30)
   if (error) throw new Error(error.message)
@@ -58,7 +59,7 @@ export async function getListening(id: string): Promise<ListeningAttempt | null>
   return data as ListeningAttempt | null
 }
 
-export async function createPart(input: { part: Part; topic: string; explainLang: 'en' | 'id' }): Promise<{ id: string } | { error: string; id?: string }> {
+export async function createPart(input: { part: Part; topic: string; explainLang: 'en' | 'id'; mockId?: string }): Promise<{ id: string } | { error: string; id?: string }> {
   const token = await accessToken()
   if (!token) return { error: 'Sign in to make listening parts.' }
   try {

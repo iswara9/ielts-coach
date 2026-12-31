@@ -18,6 +18,7 @@ const Body = z.object({
   minutes: z.number().int().min(0).max(600).nullable(),
   explainLang: z.enum(['en', 'id']),
   targetBand: z.number().min(1).max(9).nullable(),
+  mockId: z.string().uuid().optional(), // part of a full mock test
 })
 
 export async function POST(request: Request) {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
 
   const body = Body.safeParse(await request.json().catch(() => null))
   if (!body.success) return json(400, 'The essay could not be read. Reload the page and try again.')
-  const { question, promptId, essay, minutes, explainLang, targetBand } = body.data
+  const { question, promptId, essay, minutes, explainLang, targetBand, mockId } = body.data
 
   const words = countWords(essay)
   if (words < SUBMIT_MIN_WORDS) return json(400, `Write at least ${SUBMIT_MIN_WORDS} words before asking for feedback.`)
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       exam: 'IELTS',
       section: 'writing',
       task_type: 'task2',
-      prompt: { id: promptId, question },
+      prompt: { id: promptId, question, ...(mockId ? { mock_id: mockId } : {}) },
       answer: { essay, words, minutes },
       status: 'grading',
     })

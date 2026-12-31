@@ -6,7 +6,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { getAI } from './ai.js'
-import type { Meter } from './usage.js'
+import { promptTokens, type Meter } from './usage.js'
 import { FeedbackSchema, overallBand, type Feedback } from './feedback.js'
 
 const TOOL_NAME = 'record_grade'
@@ -110,7 +110,7 @@ export async function gradeEssay(input: GradeInput, deadlineMs = Date.now() + 27
         { timeout: timeLeft, maxRetries: 0 },
       )
       .finalMessage()
-    usage = { input: usage.input + message.usage.input_tokens, output: usage.output + message.usage.output_tokens }
+    usage = { input: usage.input + promptTokens(message.usage), output: usage.output + message.usage.output_tokens }
     meter?.add(ai.model, message.usage)
     const result = extract(message)
     if ('feedback' in result) return { feedback: result.feedback, band: overallBand(result.feedback), model: ai.model, usage }

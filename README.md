@@ -182,6 +182,28 @@ Nothing new to set up if you ran `supabase/schema.sql` again in phase 5 (it alre
 
 Cost and limits: a Talk turn costs about Rp50 (20 conversations a day, 20 turns each); grading a speaking test costs roughly Rp1,000–2,000 and takes about a minute (10 a day). Shadowing and Sounds use no AI and cost nothing. Speech recognition is a guide, not an examiner: it can fix your grammar or mishear accents, so treat word-by-word results as hints.
 
+## Phase 8: Full mock test
+
+Run `supabase/schema.sql` again once (it allows the `mock` section; safe to rerun).
+
+**Practice → Full mock test**: all four sections in exam order, about two and a half hours, with breaks allowed between sections.
+
+1. **Getting ready.** The AI writes 4 Listening parts and 3 Reading passages at the same time, usually in 2–4 minutes. Listening can start as soon as its parts are ready; Reading keeps being written meanwhile. A part that fails shows **Try again**.
+2. **Listening**: the 4 parts in a row, test mode only (each recording plays once).
+3. **Reading**: 3 passages on one 60-minute clock. When time runs out, the answers you have go in, even if the app was closed (they are saved on the device as you type).
+4. **Writing**: a Task 2 essay, 40 minutes. It is graded in the background while you go on.
+5. **Speaking**: the full test (Parts 1–3). Also graded in the background.
+
+The result shows a band for each section and the overall band (the average, rounded the IELTS way: .25 up to .5, .75 up to the next band). Listening and Reading use the 40-question conversion tables; tap a part to review its answers and explanations. If a grade fails or never arrives, **Send again** resends the essay or answers saved on the device, or **Finish without it** closes the mock without an overall band.
+
+Not included: Writing Task 1. In the real test Writing is 60 minutes for both tasks and Task 2 counts double, so here the Writing band is your Task 2 band. Speaking has no Pronunciation score (see phase 7). Treat the overall band as a practice estimate.
+
+The mock's parts do not appear in the Reading, Listening, Writing and Speaking lists; open them from the mock. Mock results get their own tile on Progress. Cost: about Rp4,000–5,000 per mock with `AI_FAST_MODEL=claude-haiku-5-5` (measured: a Listening part ≈ Rp200, a Reading set ≈ Rp140, both passing every check on the first try), or about Rp20,000–25,000 if everything uses Sonnet.
+
+**Vocabulary: meanings by AI.** Save a word without a meaning (from a Reading passage, or with **Add a word**) and the AI adds a short definition, the Indonesian word when explanations are in Indonesian, and an example, choosing the sense from the sentence you saved it from. Older words without a meaning get a **Fill in with AI** button on the Vocabulary page (20 words per request, about Rp1 per word with Haiku). It only fills empty fields, never what you wrote.
+
+---
+
 ## AI cost and cheaper models
 
 **Seeing what you spend.** Run `supabase/schema.sql` again in the Supabase SQL Editor once (it adds the `ai_usage` table; safe to rerun). From then on every AI action is recorded: each Reading or Listening set, each graded essay or speaking test, each quiz and sentence check, each Talk turn, failed attempts included. **Progress → AI cost this month → Details** shows totals for today, this month, the last 30 days or all time, the cost per practice type, and every action with its model and tokens. Each Reading, Listening, Writing and Speaking result also shows its own cost under the score. Costs use the OCTA price list (1 OCTA token ≈ Rp1) before promotions, so the OCTA dashboard can show slightly less. Practice done before the table existed is not included. When OCTA changes its prices, update `PRICES` in `api/_lib/usage.ts`.
@@ -191,7 +213,7 @@ Cost and limits: a Talk turn costs about Rp50 (20 conversations a day, 20 turns 
 1. In the OCTA dashboard, attach `claude-haiku-5-5` to your key, next to `claude-sonnet-5-5`.
 2. In Vercel → Settings → Environment Variables, add `AI_FAST_MODEL` = `claude-haiku-5-5`, then redeploy (Deployments → ⋯ → Redeploy). Add it to `.env.local` too for local runs.
 
-Reading and Listening sets, word quizzes, sentence checks and Talk then use Haiku. The app checks those answer keys itself and asks for fixes, so mistakes are caught (Haiku may need a fix-up retry more often; the Costs page shows when it does). Grading Writing and Speaking stays on `OCTA_MODEL`, because a band score depends most on the model's judgement. To move one feature on its own, set `AI_MODEL_<FEATURE>`, for example `AI_MODEL_GRADE=claude-haiku-5-5` to try Haiku for essay grading, or `AI_MODEL_LISTENING=claude-sonnet-5-5` to keep Sonnet for Listening. Remove the variable to go back.
+Reading and Listening sets, word quizzes, sentence checks, word meanings and Talk then use Haiku. The app checks those answer keys itself and asks for fixes, so mistakes are caught (Haiku may need a fix-up retry more often; the Costs page shows when it does). Grading Writing and Speaking stays on `OCTA_MODEL`, because a band score depends most on the model's judgement. To move one feature on its own, set `AI_MODEL_<FEATURE>`, for example `AI_MODEL_GRADE=claude-haiku-5-5` to try Haiku for essay grading, or `AI_MODEL_LISTENING=claude-sonnet-5-5` to keep Sonnet for Listening. Remove the variable to go back.
 
 ---
 
@@ -236,6 +258,7 @@ Reading and Listening sets, word quizzes, sentence checks and Talk then use Haik
 | `src/lib/talk.ts`, `src/pages/Talk*.tsx` | Choose a role-play and hold the conversation |
 | `src/lib/drills.ts`, `src/pages/Shadowing.tsx`, `src/pages/Sounds.tsx` | Shadowing sentences and minimal pairs, with best scores on the device |
 | `src/components/Charts.tsx` | The band-over-time line chart and the bar lists, drawn in SVG without a chart library |
+| `src/lib/mock.ts`, `src/pages/Mock*.tsx` | The mock test: its plan, which stage you are at, scoring, and the screens around the reused section tests |
 | `api/_lib/usage.ts`, `src/lib/usage.ts`, `src/pages/Costs.tsx` | Token counts and the OCTA price list; the AI costs page and the cost line on results |
 | `supabase/schema.sql` | Tables: profiles, attempts, saved_words, ai_usage, all private per user |
 
@@ -249,4 +272,4 @@ Reading and Listening sets, word quizzes, sentence checks and Talk then use Haik
 | 5 ✓ | Vocabulary flashcards with spaced repetition, C1–C2 word quizzes with sentence feedback, Progress charts and weakest areas |
 | 6 ✓ | Listening parts 1–4 written by AI, read aloud by the device's voices, with test and practice modes |
 | 7 ✓ | Speaking test with AI feedback, Talk role-plays, shadowing and minimal-pair pronunciation drills |
-| 8 | Full mock test |
+| 8 ✓ | Full mock test: all four sections in exam order with an overall band; AI-written meanings for saved words |

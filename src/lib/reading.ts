@@ -32,7 +32,7 @@ export const randomTopic = () => TOPICS[Math.floor(Math.random() * TOPICS.length
 
 // ---- Stored rows ----
 
-export type ReadingPrompt = { focus: Focus; topic: string; explain_lang: 'en' | 'id'; set?: ReadingSet; model?: string }
+export type ReadingPrompt = { focus: Focus; topic: string; explain_lang: 'en' | 'id'; set?: ReadingSet; model?: string; mock_id?: string }
 export type Responses = Record<string, string>
 export type TypeScore = Partial<Record<Question['kind'], [correct: number, total: number]>>
 export type ReadingAnswer = { responses: Responses; correct: number; total: number; by_type?: TypeScore; minutes: number | null }
@@ -54,6 +54,7 @@ export async function listReading(): Promise<ReadingAttempt[]> {
     .from('attempts')
     .select('id, created_at, status, band, focus:prompt->>focus, topic:prompt->>topic, correct:answer->correct, total:answer->total')
     .eq('section', 'reading')
+    .is('prompt->>mock_id', null) // parts of a mock test are listed with the mock
     .order('created_at', { ascending: false })
     .limit(30)
   if (error) throw new Error(error.message)
@@ -73,7 +74,7 @@ export async function getReading(id: string): Promise<ReadingAttempt | null> {
 }
 
 /** Asks the server to write a new set. Takes about a minute. */
-export async function createSet(input: { focus: Focus; topic: string; explainLang: 'en' | 'id' }): Promise<{ id: string } | { error: string; id?: string }> {
+export async function createSet(input: { focus: Focus; topic: string; explainLang: 'en' | 'id'; mockId?: string }): Promise<{ id: string } | { error: string; id?: string }> {
   const token = await accessToken()
   if (!token) return { error: 'Sign in to make reading sets.' }
   try {

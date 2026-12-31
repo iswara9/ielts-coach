@@ -5,7 +5,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { getAI } from './ai.js'
-import type { Meter } from './usage.js'
+import { promptTokens, type Meter } from './usage.js'
 import { countWords } from './text.js'
 
 const Label = z.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
@@ -174,7 +174,7 @@ export async function generateSet(req: SetRequest, deadlineMs = Date.now() + 270
         { timeout: timeLeft, maxRetries: 0 },
       )
       .finalMessage()
-    usage = { input: usage.input + message.usage.input_tokens, output: usage.output + message.usage.output_tokens }
+    usage = { input: usage.input + promptTokens(message.usage), output: usage.output + message.usage.output_tokens }
     meter?.add(ai.model, message.usage)
     if (message.stop_reason === 'refusal') throw new ReadingError('The AI declined to write this set. Try another topic.')
 

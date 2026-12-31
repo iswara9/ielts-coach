@@ -153,3 +153,65 @@ export async function checkSentences(req: { items: SentenceInput[]; explainLang:
   })
   return { results: r.value.results, model: r.model, usage: r.usage }
 }
+
+// ---- Filling in saved words the learner saved without a meaning or example ----
+
+const DefineSchema = z.object({
+  words: z.array(
+    z.object({
+      index: z.number().int().describe('The number of the word, as given.'),
+      part_of_speech: z.string().describe('noun, verb, adjective, adverb, phrase or phrasal verb, as used here'),
+      meaning: z.string().describe('A short, learner-friendly English definition, at most 15 words, for the sense used in the context if one is given.'),
+      translation: z.string().describe('The closest Indonesian equivalent, one to four words.'),
+      example: z.string().describe('One natural sentence on an IELTS-style topic that contains the word (any form of it).'),
+    }),
+  ),
+})
+const DEFINE_TOOL = tool('record_definitions', 'Record a definition for every word. Call it once.', DefineSchema)
+const DEFINE_SYSTEM = `You write short dictionary entries for an IELTS candidate's personal word list (learner's dictionary style, B2–C2 level).
+For each word: choose the sense that fits the context sentence if one is given (otherwise the most common sense in academic or everyday English), write a plain definition a learner understands, the closest Indonesian equivalent, and a natural example sentence. Phrases and phrasal verbs are defined as a whole.
+If an entry is not a real English word or phrase (a typo, a name), give the most likely intended word in the meaning, starting with "Did you mean ...?".
+Record everything by calling record_definitions once, with one entry for every number.`
+
+export type DefineInput = { index: number; word: string; context: string | null }
+export type Definition = { index: number; meaning: string; example: string }
+
+/** Does the sentence contain the word or a form of it (stems of 5+ letters match by prefix)? */
+export function usesWord(sentence: string, word: string): boolean {
+  const s = sentence.toLowerCase()
+  return word
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((p) => p.length > 2)
+    .every((p) => s.includes(p.length >= 6 ? p.slice(0, Math.max(5, p.length - 3)) : p))
+}
+
+export async function defineWords(req: { items: DefineInput[]; explainLang: Lang }, deadline: number, meter?: Meter): Promise<Definition[]> {
+  const list = req.items.map((w) => `${w.index}. ${w.word}${w.context ? `\n   Context: ${w.context}` : ''}`).join('\n')
+  const want = req.items.map((w) => w.index).sort((a, b) => a - b).join(',')
+  const r = await callTool({
+    feature: 'define',
+    meter,
+    system: DEFINE_SYSTEM,
+    prompt: list,
+    tool: DEFINE_TOOL,
+    schema: DefineSchema,
+    check: (v) => {
+      const problems: string[] = []
+      if (v.words.map((x) => x.index).sort((a, b) => a - b).join(',') !== want) problems.push(`Give exactly one entry for each number: ${want}.`)
+      for (const d of v.words) {
+        const item = req.items.find((w) => w.index === d.index)
+        if (!d.meaning.trim()) problems.push(`Entry ${d.index} has no meaning.`)
+        if (item && !d.meaning.startsWith('Did you mean') && !usesWord(d.example, item.word)) problems.push(`The example for ${d.index} ("${item.word}") must contain the word.`)
+      }
+      return problems
+    },
+    deadline,
+    maxTokens: 8_000,
+  })
+  return r.value.words.map((d) => ({
+    index: d.index,
+    meaning: `(${d.part_of_speech.trim()}) ${d.meaning.trim()}${req.explainLang === 'id' && d.translation.trim() ? ` · ${d.translation.trim()}` : ''}`,
+    example: d.example.trim(),
+  }))
+}

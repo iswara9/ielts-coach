@@ -8,7 +8,7 @@ import type { Feature } from './usage.js'
 const DEFAULT_MODEL = 'claude-sonnet-5-5'
 
 /** Writing questions, quizzes and role-play: the app checks these answers itself, so a cheaper model can do them. */
-const FAST_FEATURES: ReadonlySet<Feature> = new Set(['reading', 'listening', 'quiz', 'check', 'talk'])
+const FAST_FEATURES: ReadonlySet<Feature> = new Set(['reading', 'listening', 'quiz', 'check', 'talk', 'define'])
 
 export type Provider = 'octa' | 'anthropic'
 export type AI = { client: Anthropic; model: string; provider: Provider }

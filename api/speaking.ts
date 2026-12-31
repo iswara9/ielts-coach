@@ -25,6 +25,7 @@ const Body = z.object({
   answers: z.array(Answer).min(1).max(20),
   explainLang: z.enum(['en', 'id']),
   targetBand: z.number().min(1).max(9).nullable(),
+  mockId: z.string().uuid().optional(), // part of a full mock test
 })
 
 export async function POST(request: Request) {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return json(400, 'The answers could not be read. Try again.')
-  const { mode, topic, cue, answers, explainLang, targetBand } = parsed.data
+  const { mode, topic, cue, answers, explainLang, targetBand, mockId } = parsed.data
   const words = answers.reduce((n, a) => n + a.words, 0)
   if (words < 30) return json(400, `Only ${words} words were recognised. Speak a little more (and check the microphone) before asking for feedback.`)
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
   const created = await db
     .from('attempts')
-    .insert({ exam: 'IELTS', section: 'speaking', task_type: mode, prompt: { mode, topic, cue }, answer: { answers }, status: 'grading' })
+    .insert({ exam: 'IELTS', section: 'speaking', task_type: mode, prompt: { mode, topic, cue, ...(mockId ? { mock_id: mockId } : {}) }, answer: { answers }, status: 'grading' })
     .select('id')
     .single()
   if (created.error) return json(500, `Database error: ${created.error.message}`)

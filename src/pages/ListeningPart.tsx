@@ -99,10 +99,13 @@ function usePlayer(set: ListeningSet) {
 
 // ---- Taking the test ----
 
-export function ListeningTest({ attempt, set, onDone }: { attempt: ListeningAttempt; set: ListeningSet; onDone: (a: ListeningAttempt) => void }) {
+/** Part of a mock test: test mode only (the audio plays once), with its own header and button. */
+export type ListeningMock = { label: string; submitLabel: string }
+
+export function ListeningTest({ attempt, set, onDone, mock }: { attempt: ListeningAttempt; set: ListeningSet; onDone: (a: ListeningAttempt) => void; mock?: ListeningMock }) {
   const [draft] = useState(() => loadListeningDraft(attempt.id))
   const [responses, setResponses] = useState<Responses>(draft?.responses ?? {})
-  const [mode, setMode] = useState<Mode>(draft?.mode ?? 'test')
+  const [mode, setMode] = useState<Mode>(mock ? 'test' : (draft?.mode ?? 'test'))
   const [played, setPlayed] = useState(draft?.played ?? false)
   const [rate, setRate] = useState(1)
   const [saving, setSaving] = useState(false)
@@ -139,14 +142,14 @@ export function ListeningTest({ attempt, set, onDone }: { attempt: ListeningAtte
 
   return (
     <div className="flex flex-col gap-4">
-      {back}
+      {mock ? <span className="text-sm font-semibold text-brand">{mock.label}</span> : back}
       <div>
         <p className="text-xs font-semibold tracking-wide text-brand uppercase">Listening · Part {set.part}</p>
         <h1 className="text-xl font-bold">{set.title}</h1>
         <p className="mt-1 text-sm text-muted">{set.context}</p>
       </div>
 
-      {!played && (
+      {!played && !mock && (
         <div role="radiogroup" aria-label="Mode" className="grid grid-cols-2 gap-2">
           {([['test', 'Test', 'Hear it once, as in the exam'], ['practice', 'Practice', 'Pause, replay and slow down']] as const).map(([m, label, about]) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
@@ -170,7 +173,7 @@ export function ListeningTest({ attempt, set, onDone }: { attempt: ListeningAtte
                   {playing && <p className="flex-1 text-sm font-medium">Playing… in the exam you hear it once.</p>}
                   {played && !playing && (
                     <p className="flex-1 text-sm text-muted">
-                      Audio finished. <button type="button" onClick={() => setMode('practice')} className="font-semibold text-brand underline">Listen again in practice mode</button>
+                      Audio finished.{!mock && <> <button type="button" onClick={() => setMode('practice')} className="font-semibold text-brand underline">Listen again in practice mode</button></>}
                     </p>
                   )}
                   {!played && <p className="text-[13px] text-muted">Read the questions first, as in the exam.</p>}
@@ -202,7 +205,7 @@ export function ListeningTest({ attempt, set, onDone }: { attempt: ListeningAtte
 
       {error && <p role="alert" className="rounded-xl bg-[#FDECEC] p-3 text-sm text-bad">{error}</p>}
       <button type="button" onClick={submit} disabled={saving} className="h-12 rounded-xl bg-brand text-[15px] font-semibold text-white disabled:opacity-50">
-        {saving ? 'Saving…' : `Check answers (${answered}/${questions.length} answered)`}
+        {saving ? 'Saving…' : mock ? `${mock.submitLabel} (${answered}/${questions.length} answered)` : `Check answers (${answered}/${questions.length} answered)`}
       </button>
       <p className="text-xs text-muted">The transcript appears after you check your answers. Answers are saved on this device as you go.</p>
     </div>

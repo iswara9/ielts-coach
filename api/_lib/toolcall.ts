@@ -4,7 +4,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
 import { getAI } from './ai.js'
-import type { Feature, Meter } from './usage.js'
+import { promptTokens, type Feature, type Meter } from './usage.js'
 
 /** A failure with a message that is safe to show the learner. */
 export class ToolError extends Error {}
@@ -52,7 +52,7 @@ export async function callTool<T>(opts: {
         { timeout: timeLeft, maxRetries: 0 },
       )
       .finalMessage()
-    usage.input += message.usage.input_tokens
+    usage.input += promptTokens(message.usage)
     usage.output += message.usage.output_tokens
     opts.meter?.add(ai.model, message.usage)
     if (message.stop_reason === 'refusal') throw new ToolError('The AI declined this request.')

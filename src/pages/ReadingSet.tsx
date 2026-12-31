@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AttemptCost } from '../components/AttemptCost'
 import { Link, useParams } from 'react-router-dom'
 import { SaveFromText } from '../components/SaveWord'
@@ -71,7 +71,10 @@ function Page({ children }: { children: ReactNode }) {
 
 // ---- Taking the test ----
 
-export function Test({ attempt, set, onDone }: { attempt: ReadingAttempt; set: SetData; onDone: (a: ReadingAttempt) => void }) {
+/** Part of a mock test: a shared deadline for all passages, and answers sent when time runs out. */
+export type ReadingMock = { label: string; submitLabel: string; deadline: number }
+
+export function Test({ attempt, set, onDone, mock }: { attempt: ReadingAttempt; set: SetData; onDone: (a: ReadingAttempt) => void; mock?: ReadingMock }) {
   const [draft] = useState(() => loadReadingDraft(attempt.id))
   const [responses, setResponses] = useState<Responses>(draft?.responses ?? {})
   const [startedAt] = useState(() => draft?.startedAt ?? Date.now())
@@ -90,17 +93,20 @@ export function Test({ attempt, set, onDone }: { attempt: ReadingAttempt; set: S
 
   const answer = (key: string, value: string) => setResponses((r) => ({ ...r, [key]: value }))
 
-  async function submit() {
+  const sent = useRef(false)
+  async function submit(timeUp = false) {
     const missing = questions.length - answered
-    if (missing > 0 && !window.confirm(`${missing} question${missing === 1 ? ' is' : 's are'} unanswered. Check your answers anyway?`)) return
+    if (!timeUp && missing > 0 && !window.confirm(`${missing} question${missing === 1 ? ' is' : 's are'} unanswered. Check your answers anyway?`)) return
     setSaving(true)
     setError(null)
     const { correct, total } = score(set, responses)
     const band = roughBand(correct, total)
     const result = { responses, correct, total, by_type: scoreByType(set, responses), minutes: Math.max(1, Math.round((Date.now() - startedAt) / 60_000)) }
+    sent.current = true
     const failed = await saveResult(attempt.id, result, band)
     setSaving(false)
     if (failed) {
+      sent.current = false
       setError(`Your answers could not be saved: ${failed}. They are still here; try again.`)
       return
     }
@@ -109,12 +115,16 @@ export function Test({ attempt, set, onDone }: { attempt: ReadingAttempt; set: S
     window.scrollTo(0, 0)
   }
 
-  const secondsLeft = READING_MINUTES * 60 - Math.floor((now - startedAt) / 1000)
+  const secondsLeft = mock ? Math.ceil((mock.deadline - now) / 1000) : READING_MINUTES * 60 - Math.floor((now - startedAt) / 1000)
+  // In a mock test the answers go in when time is up, as in the exam.
+  useEffect(() => {
+    if (mock && secondsLeft <= 0 && !sent.current) submit(true)
+  })
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        {back}
+        {mock ? <span className="text-sm font-semibold text-brand">{mock.label}</span> : back}
         <Timer secondsLeft={secondsLeft} />
       </div>
 
@@ -144,8 +154,8 @@ export function Test({ attempt, set, onDone }: { attempt: ReadingAttempt; set: S
         <div className={`${tab === 'questions' ? '' : 'hidden'} flex-col gap-6 lg:flex lg:h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-2 ${tab === 'questions' ? 'flex' : ''}`}>
           <QuestionGroups set={set} questions={questions} responses={responses} onAnswer={answer} />
           {error && <p role="alert" className="rounded-xl bg-[#FDECEC] p-3 text-sm text-bad">{error}</p>}
-          <button type="button" onClick={submit} disabled={saving} className="h-12 flex-none rounded-xl bg-brand text-[15px] font-semibold text-white disabled:opacity-50">
-            {saving ? 'Saving…' : `Check answers (${answered}/${questions.length} answered)`}
+          <button type="button" onClick={() => submit()} disabled={saving} className="h-12 flex-none rounded-xl bg-brand text-[15px] font-semibold text-white disabled:opacity-50">
+            {saving ? 'Saving…' : mock ? `${mock.submitLabel} (${answered}/${questions.length} answered)` : `Check answers (${answered}/${questions.length} answered)`}
           </button>
           <p className="pb-4 text-xs text-muted">Your answers are saved on this device as you go.</p>
         </div>

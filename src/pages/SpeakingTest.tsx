@@ -2,18 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { MicButton, SpeechUnsupported } from '../components/Mic'
 import { useSettings } from '../lib/settings'
-import { isMode, loadSpeakingDraft, MODES, saveSpeakingDraft, submitSpeaking, type SpeakingDraft, type SpokenAnswer } from '../lib/speaking'
-import { ANSWER_LIMIT, CUE_CARDS, cueText, planTest, PREP_SECONDS } from '../lib/speakingBank'
+import { isMode, loadSpeakingDraft, MODES, newSpeakingDraft, saveSpeakingDraft, submitSpeaking, type SpeakingDraft, type SpokenAnswer } from '../lib/speaking'
+import { ANSWER_LIMIT, CUE_CARDS, PREP_SECONDS, type Mode } from '../lib/speakingBank'
 import { assignVoices } from '../lib/speech'
 import { useListener } from '../lib/useListener'
 import { speakText, useVoices } from '../lib/useVoices'
 
 type Phase = 'ready' | 'asking' | 'prep' | 'answering' | 'review' | 'submitting'
-
-function newDraft(modeParam: string | null): SpeakingDraft {
-  const plan = planTest(isMode(modeParam) ? modeParam : 'part1')
-  return { mode: plan.mode, topic: plan.topic, cue: plan.cue ? cueText(plan.cue) : null, questions: plan.questions, answers: [] }
-}
 
 /** What the examiner says before a question, as in the real test. */
 function examinerLine(draft: SpeakingDraft, i: number): string {
@@ -31,8 +26,21 @@ function examinerLine(draft: SpeakingDraft, i: number): string {
 export default function SpeakingTest() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const [initial] = useState<SpeakingDraft>(() => (params.get('resume') && loadSpeakingDraft()) || newSpeakingDraft(isMode(params.get('mode')) ? (params.get('mode') as Mode) : 'part1'))
+  return <SpeakingSession initial={initial} onSubmitted={(id) => navigate(`/practice/speaking/result/${id}`, { replace: true })} />
+}
+
+/**
+ * The test itself. With `mock`, the draft is kept under the mock's own key, the header changes,
+ * and the finished answers go to `mock.onFinish` instead of being sent for grading here.
+ */
+export function SpeakingSession({ initial, onSubmitted, mock }: {
+  initial: SpeakingDraft
+  onSubmitted?: (id: string) => void
+  mock?: { id: string; label: string; onFinish: (draft: SpeakingDraft) => void }
+}) {
   const { explainLang, targetBand } = useSettings()
-  const [draft, setDraft] = useState<SpeakingDraft>(() => (params.get('resume') && loadSpeakingDraft()) || newDraft(params.get('mode')))
+  const [draft, setDraft] = useState<SpeakingDraft>(initial)
   const [phase, setPhase] = useState<Phase>('ready')
   const [current, setCurrent] = useState<SpokenAnswer | null>(null)
   const [since, setSince] = useState(0)
@@ -49,7 +57,7 @@ export default function SpeakingTest() {
   const limit = question ? ANSWER_LIMIT[question.part] : 0
   const elapsed = Math.floor((now - since) / 1000)
 
-  useEffect(() => saveSpeakingDraft(draft), [draft])
+  useEffect(() => saveSpeakingDraft(draft, mock?.id), [draft, mock?.id])
   useEffect(() => {
     if (phase !== 'prep' && phase !== 'answering') return
     const t = window.setInterval(() => setNow(Date.now()), 250)
@@ -106,6 +114,7 @@ export default function SpeakingTest() {
     setCurrent(null)
     setNotes('')
     if (updated.answers.length < updated.questions.length) return ask(updated.answers.length)
+    if (mock) return mock.onFinish(updated)
     setPhase('submitting')
     const r = await submitSpeaking({ mode: updated.mode, topic: updated.topic, cue: updated.cue, answers: updated.answers, explainLang, targetBand })
     if ('error' in r) {
@@ -116,11 +125,11 @@ export default function SpeakingTest() {
       return
     }
     saveSpeakingDraft(null)
-    navigate(`/practice/speaking/result/${r.id}`, { replace: true })
+    onSubmitted?.(r.id)
   }
 
   const modeLabel = MODES.find((m) => m.id === draft.mode)?.label
-  const back = <Link to="/practice/speaking" className="text-sm font-semibold text-brand">← Speaking</Link>
+  const back = mock ? <span className="text-sm font-semibold text-brand">{mock.label}</span> : <Link to="/practice/speaking" className="text-sm font-semibold text-brand">← Speaking</Link>
 
   if (!mic.supported) return <div className="flex flex-col gap-4">{back}<SpeechUnsupported /></div>
   if (phase === 'submitting') {

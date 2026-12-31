@@ -6,6 +6,8 @@ import Costs from './pages/Costs'
 import Home from './pages/Home'
 import ListeningHome from './pages/ListeningHome'
 import ListeningPart from './pages/ListeningPart'
+import MockHome from './pages/MockHome'
+import MockTest from './pages/MockTest'
 import Practice from './pages/Practice'
 import Progress from './pages/Progress'
 import ReadingHome from './pages/ReadingHome'
@@ -36,6 +38,8 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="practice" element={<Practice />} />
+              <Route path="practice/mock" element={<MockHome />} />
+              <Route path="practice/mock/:id" element={<MockTest />} />
               <Route path="practice/listening" element={<ListeningHome />} />
               <Route path="practice/listening/part/:id" element={<ListeningPart />} />
               <Route path="practice/reading" element={<ReadingHome />} />

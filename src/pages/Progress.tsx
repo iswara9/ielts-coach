@@ -61,12 +61,13 @@ export default function Progress() {
     <div className="flex flex-col gap-5">
       {header}
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Tile label="Writing" value={s.writing.estimate} count={s.writing.points.length} unit="essay" target={targetBand} to="/practice/writing" />
         <Tile label="Reading" value={s.reading.estimate} count={s.reading.points.length} unit="set" target={targetBand} to="/practice/reading" />
         <Tile label="Listening" value={s.listening.estimate} count={s.listening.points.length} unit="part" target={targetBand} to="/practice/listening" />
         <Tile label="Speaking" value={s.speaking.estimate} count={s.speaking.points.length} unit="test" target={targetBand} to="/practice/speaking" />
-        <Link to="/vocabulary" className="col-span-2 flex flex-col sm:col-span-1 gap-1 rounded-2xl border border-line p-3 hover:border-brand">
+        <Tile label="Mock test" value={s.mock.points.length ? s.mock.points[s.mock.points.length - 1].v : null} count={s.mock.points.length} unit="mock" target={targetBand} to="/practice/mock" />
+        <Link to="/vocabulary" className="flex flex-col gap-1 rounded-2xl border border-line p-3 hover:border-brand">
           <p className="text-xs font-semibold text-muted">Words due</p>
           <p className="text-[28px] leading-none font-bold tabular-nums">{due ?? '–'}</p>
           <p className="text-xs text-muted">to review</p>

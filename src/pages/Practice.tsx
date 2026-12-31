@@ -17,6 +17,14 @@ export default function Practice() {
         <span className="rounded-xl bg-mint px-3 py-1.5 text-sm font-semibold text-brand">IELTS Academic</span>
       </header>
 
+      <Link to="/practice/mock" className="flex items-center gap-4 rounded-2xl bg-brand p-4 text-white">
+        <span className="flex size-12 flex-none items-center justify-center rounded-xl bg-white/15 text-lg font-bold">4/4</span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-semibold">Full mock test</span>
+          <span className="block text-[13px] text-mint">Listening, Reading, Writing and Speaking in exam order, with an overall band.</span>
+        </span>
+      </Link>
+
       {sections.map((s) => (
         <section key={s.name} className="flex flex-col gap-3 border-b border-line pb-4">
           <div className="flex items-baseline justify-between">

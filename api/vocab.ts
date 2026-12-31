@@ -1,18 +1,21 @@
 // Vercel serverless function: POST /api/vocab
 //   { action: "quiz", level, explainLang }          -> writes a C1–C2 quiz, saved in `attempts` (section "vocab")
 //   { action: "check", id, sentences, explainLang }  -> checks the learner's own sentences for that quiz
+//   { action: "define", ids, explainLang }           -> fills in missing meanings and examples of saved words
 // Answering the quiz itself is marked in the app; only these two steps need the AI.
 import { z } from 'zod'
 import { describeAIError } from './_lib/ai.js'
 import { authenticate, json } from './_lib/supabase.js'
 import { Meter, saveUsage } from './_lib/usage.js'
 import { countWords } from './_lib/text.js'
-import { checkSentences, generateQuiz, QUIZ_SIZE, QuizError, type QuizItem } from './_lib/vocabquiz.js'
+import { checkSentences, defineWords, generateQuiz, QUIZ_SIZE, QuizError, type QuizItem } from './_lib/vocabquiz.js'
 
 const DAILY_QUIZZES = 15
 const CHECKS_PER_QUIZ = 3
 const BUDGET_MS = 170_000 // vercel.json allows this function 180 s
 const AVOID_MAX = 400
+const DEFINE_BATCH = 20 // words per request
+const DAILY_DEFINES = 15 // requests per 24 hours
 
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('quiz'), level: z.enum(['C1', 'C2', 'mixed']), explainLang: z.enum(['en', 'id']) }),
@@ -22,6 +25,7 @@ const Body = z.discriminatedUnion('action', [
     sentences: z.array(z.string().max(600).nullable()).max(QUIZ_SIZE),
     explainLang: z.enum(['en', 'id']),
   }),
+  z.object({ action: z.literal('define'), ids: z.array(z.string().uuid()).min(1).max(DEFINE_BATCH), explainLang: z.enum(['en', 'id']) }),
 ])
 
 const SCHEMA_HINT = 'The database does not accept vocabulary quizzes yet: run supabase/schema.sql again in the Supabase SQL Editor (see the README, phase 5).'
@@ -35,6 +39,45 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return json(400, 'The request could not be read. Reload the page and try again.')
   const body = parsed.data
+
+  if (body.action === 'define') {
+    const since = new Date(Date.now() - 86_400_000).toISOString()
+    const recent = await db.from('ai_usage').select('id', { count: 'exact', head: true }).eq('feature', 'define').gte('created_at', since)
+    if (!recent.error && (recent.count ?? 0) >= DAILY_DEFINES) return json(429, `Meanings have been filled in ${DAILY_DEFINES} times in the last 24 hours, the daily limit. Try again tomorrow.`)
+
+    const rows = await db.from('saved_words').select('id, word, meaning, example').in('id', body.ids)
+    if (rows.error) return json(500, `Database error: ${rows.error.message}`)
+    const todo = rows.data.filter((w) => !w.meaning?.trim() || !w.example?.trim())
+    if (todo.length === 0) return Response.json({ words: [] })
+
+    const meter = new Meter()
+    let ok = false
+    try {
+      const defs = await defineWords(
+        { explainLang: body.explainLang, items: todo.map((w, i) => ({ index: i + 1, word: w.word, context: w.example?.trim() || null })) },
+        started + BUDGET_MS,
+        meter,
+      )
+      ok = true
+      const words: { id: string; meaning: string; example: string }[] = []
+      for (const d of defs) {
+        const w = todo[d.index - 1]
+        if (!w) continue
+        // Only fill what is empty: never replace what the learner wrote or saved.
+        const meaning = w.meaning?.trim() || d.meaning
+        const example = w.example?.trim() || d.example
+        const saved = await db.from('saved_words').update({ meaning, example }).eq('id', w.id)
+        if (saved.error) return json(500, `Saving the meanings failed: ${saved.error.message}`)
+        words.push({ id: w.id, meaning, example })
+      }
+      return Response.json({ words })
+    } catch (err) {
+      console.error('define failed:', err)
+      return json(502, err instanceof QuizError ? err.message : describeAIError(err))
+    } finally {
+      await saveUsage(db, { feature: 'define', meter, ok })
+    }
+  }
 
   if (body.action === 'quiz') {
     const since = new Date(Date.now() - 86_400_000).toISOString()

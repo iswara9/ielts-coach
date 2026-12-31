@@ -24,6 +24,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   quiz: 'Word quiz',
   check: 'Sentence check',
   talk: 'Talk turn',
+  define: 'Word meanings',
 }
 
 /** Where an AI action's practice can be opened again. */
@@ -56,10 +57,11 @@ export async function fetchUsage(since: Date): Promise<UsageRow[]> {
   return (data ?? []).map((r) => ({ ...r, cost_idr: r.cost_idr === null ? null : Number(r.cost_idr) })) as UsageRow[]
 }
 
-/** The AI cost of one practice, all its actions together (e.g. a quiz and its sentence checks). */
-export async function fetchAttemptUsage(attemptId: string) {
-  if (!supabase) return null
-  const { data, error } = await supabase.from('ai_usage').select('model, requests, input_tokens, output_tokens, cost_idr').eq('attempt_id', attemptId)
+/** The AI cost of one practice (or several, such as a mock test's parts), all their actions together. */
+export async function fetchAttemptUsage(attemptIds: string | string[]) {
+  const ids = Array.isArray(attemptIds) ? attemptIds : [attemptIds]
+  if (!supabase || ids.length === 0) return null
+  const { data, error } = await supabase.from('ai_usage').select('model, requests, input_tokens, output_tokens, cost_idr').in('attempt_id', ids)
   if (error || !data?.length) return null
   return totals(data.map((r) => ({ ...r, cost_idr: r.cost_idr === null ? null : Number(r.cost_idr) })))
 }

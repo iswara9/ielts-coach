@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** The AI actions the app can take. Each can use its own model (see getAI in ai.ts). */
-export type Feature = 'grade' | 'speaking' | 'reading' | 'listening' | 'quiz' | 'check' | 'talk'
+export type Feature = 'grade' | 'speaking' | 'reading' | 'listening' | 'quiz' | 'check' | 'talk' | 'define'
 
 /**
  * OCTA list prices in OCTA tokens (1 token = Rp1) per million input and output tokens,
@@ -20,27 +20,49 @@ const PRICES: Record<string, [input: number, output: number]> = {
   'claude-opus-4-6': [78_750, 393_750],
 }
 
-/** Rupiah for the tokens used, or null for a model missing from the price list. */
-export function costIdr(model: string, input: number, output: number): number | null {
+/** Prompt caching prices: writing the cache costs more than plain input, reading it much less. */
+const CACHE_WRITE = 1.25
+const CACHE_READ = 0.1
+
+/**
+ * Rupiah for the tokens used, or null for a model missing from the price list.
+ * `input` is plain input; OCTA reports most of the prompt as cache writes instead.
+ */
+export function costIdr(model: string, input: number, output: number, cache: { write?: number; read?: number } = {}): number | null {
   const p = PRICES[model.trim().toLowerCase()]
   if (!p) return null
-  return Math.round(((input * p[0] + output * p[1]) / 1_000_000) * 100) / 100
+  const inputUnits = input + (cache.write ?? 0) * CACHE_WRITE + (cache.read ?? 0) * CACHE_READ
+  return Math.round(((inputUnits * p[0] + output * p[1]) / 1_000_000) * 100) / 100
 }
+
+type ApiUsage = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
+
+/** Every prompt token of one response, cached or not. */
+export const promptTokens = (u: ApiUsage) => u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0)
 
 /** Adds up every request one action makes, retries included. */
 export class Meter {
   model = ''
   requests = 0
-  input = 0
+  /** Plain input tokens. */
+  plain = 0
+  cacheWrite = 0
+  cacheRead = 0
   output = 0
-  add(model: string, usage: { input_tokens: number; output_tokens: number }) {
+  add(model: string, usage: ApiUsage) {
     this.model = model
     this.requests += 1
-    this.input += usage.input_tokens
+    this.plain += usage.input_tokens
+    this.cacheWrite += usage.cache_creation_input_tokens ?? 0
+    this.cacheRead += usage.cache_read_input_tokens ?? 0
     this.output += usage.output_tokens
   }
+  /** Every prompt token, cached or not. */
+  get input() {
+    return this.plain + this.cacheWrite + this.cacheRead
+  }
   get cost() {
-    return this.requests ? costIdr(this.model, this.input, this.output) : 0
+    return this.requests ? costIdr(this.model, this.plain, this.output, { write: this.cacheWrite, read: this.cacheRead }) : 0
   }
 }
 

@@ -93,6 +93,7 @@ export async function listAttempts(): Promise<Attempt[]> {
     .from('attempts')
     .select('id, created_at, status, band, prompt, answer')
     .eq('section', 'writing')
+    .is('prompt->>mock_id', null) // essays from a mock test are listed with the mock
     .order('created_at', { ascending: false })
     .limit(30)
   if (error) throw new Error(error.message)
@@ -113,6 +114,7 @@ export type SubmitInput = {
   minutes: number | null
   explainLang: 'en' | 'id'
   targetBand: number | null
+  mockId?: string
 }
 
 /** Sends the essay for grading. Takes about a minute. */

@@ -15,6 +15,7 @@ const Body = z.object({
   focus: z.enum(['mixed', 'headings', 'tfng', 'completion']),
   topic: z.string().trim().min(3).max(120),
   explainLang: z.enum(['en', 'id']),
+  mockId: z.string().uuid().optional(), // part of a full mock test
 })
 
 export async function POST(request: Request) {
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
 
   const body = Body.safeParse(await request.json().catch(() => null))
   if (!body.success) return json(400, 'The request could not be read. Reload the page and try again.')
-  const { focus, topic, explainLang } = body.data
+  const { focus, topic, explainLang, mockId } = body.data
+  const mock = mockId ? { mock_id: mockId } : {}
 
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const recent = await db.from('attempts').select('id', { count: 'exact', head: true }).eq('section', 'reading').gte('created_at', since)
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
 
   const created = await db
     .from('attempts')
-    .insert({ exam: 'IELTS', section: 'reading', task_type: focus, prompt: { focus, topic, explain_lang: explainLang }, status: 'grading' })
+    .insert({ exam: 'IELTS', section: 'reading', task_type: focus, prompt: { focus, topic, explain_lang: explainLang, ...mock }, status: 'grading' })
     .select('id')
     .single()
   if (created.error) return json(500, `Database error: ${created.error.message}`)
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
     ok = true
     const saved = await db
       .from('attempts')
-      .update({ status: 'draft', prompt: { focus, topic, explain_lang: explainLang, set: r.set, model: r.model } })
+      .update({ status: 'draft', prompt: { focus, topic, explain_lang: explainLang, ...mock, set: r.set, model: r.model } })
       .eq('id', id)
     if (saved.error) return json(500, `The set was written, but saving failed: ${saved.error.message}`, { id })
     return Response.json({ id })

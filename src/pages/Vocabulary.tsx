@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { dueLabel, gapLabel, GRADES, isDue, nextInterval, type Grade } from '../lib/schedule'
-import { addWord, deleteWord, listWords, reviewWord, type Word } from '../lib/vocab'
+import { useSettings } from '../lib/settings'
+import { addWord, DEFINE_BATCH, defineWords, deleteWord, isIncomplete, listWords, reviewWord, type Word } from '../lib/vocab'
 
 export default function Vocabulary() {
   const { session } = useAuth()
@@ -86,6 +87,8 @@ export default function Vocabulary() {
 
       <AddWord onAdded={load} />
 
+      {words && <FillMeanings words={words} onFilled={(filled) => setWords((all) => all?.map((w) => ({ ...w, ...filled.find((f) => f.id === w.id) })) ?? all)} />}
+
       {words && words.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between">
@@ -119,17 +122,33 @@ function AddWord({ onAdded }: { onAdded: () => void }) {
   const [example, setExample] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const { explainLang } = useSettings()
 
   async function save() {
     setBusy(true)
+    const saved = word.trim()
     const r = await addWord({ word, meaning, example, source: 'Added by you' })
-    setBusy(false)
-    if (!r.ok) return setMessage({ ok: false, text: r.error })
-    setMessage({ ok: true, text: r.existed ? `“${word.trim()}” is already in your list.` : `Saved “${word.trim()}”.` })
+    if (!r.ok) {
+      setBusy(false)
+      return setMessage({ ok: false, text: r.error })
+    }
     setWord('')
     setMeaning('')
     setExample('')
-    if (!r.existed) onAdded()
+    if (r.existed) {
+      setBusy(false)
+      return setMessage({ ok: true, text: `“${saved}” is already in your list.` })
+    }
+    if (r.id && r.needsMeaning) {
+      // No meaning typed: the AI adds the meaning (and an example if none was given).
+      setMessage({ ok: true, text: `Saved “${saved}”. Adding the meaning…` })
+      const d = await defineWords([r.id], explainLang)
+      setMessage('error' in d ? { ok: false, text: `Saved “${saved}”, but the meaning could not be added: ${d.error}` } : { ok: true, text: `Saved “${saved}”: ${d.words[0]?.meaning ?? 'meaning added'}.` })
+    } else {
+      setMessage({ ok: true, text: `Saved “${saved}”.` })
+    }
+    setBusy(false)
+    onAdded()
   }
 
   if (!open) {
@@ -144,13 +163,53 @@ function AddWord({ onAdded }: { onAdded: () => void }) {
     <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
       <h2 className="text-base font-semibold">Add a word</h2>
       <input aria-label="Word or phrase" placeholder="Word or phrase" value={word} onChange={(e) => setWord(e.target.value)} maxLength={80} className={field} autoCapitalize="off" />
-      <input aria-label="Meaning" placeholder="Meaning (English or Indonesian)" value={meaning} onChange={(e) => setMeaning(e.target.value)} maxLength={300} className={field} />
+      <input aria-label="Meaning" placeholder="Meaning (leave empty and the AI adds it)" value={meaning} onChange={(e) => setMeaning(e.target.value)} maxLength={300} className={field} />
       <input aria-label="Example sentence" placeholder="Example sentence (optional)" value={example} onChange={(e) => setExample(e.target.value)} maxLength={400} className={field} />
       {message && <p role="status" className={`text-sm ${message.ok ? 'text-good' : 'text-bad'}`}>{message.text}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={save} disabled={busy || !word.trim()} className="h-11 flex-1 rounded-xl bg-brand text-sm font-semibold text-white disabled:opacity-50">Save word</button>
         <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-xl px-4 text-sm font-semibold text-muted">Close</button>
       </div>
+    </section>
+  )
+}
+
+/** Lets the AI complete words saved without a meaning or example, 20 at a time. */
+export function FillMeanings({ words, onFilled }: { words: Word[]; onFilled: (filled: { id: string; meaning: string; example: string }[]) => void }) {
+  const { explainLang } = useSettings()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const missing = words.filter(isIncomplete)
+  if (missing.length === 0 && !message) return null
+
+  async function fill() {
+    setBusy(true)
+    setMessage(null)
+    let done = 0
+    for (let i = 0; i < missing.length; i += DEFINE_BATCH) {
+      setMessage({ ok: true, text: `Filling in ${Math.min(i + DEFINE_BATCH, missing.length)} of ${missing.length}…` })
+      const r = await defineWords(missing.slice(i, i + DEFINE_BATCH).map((w) => w.id), explainLang)
+      if ('error' in r) {
+        setBusy(false)
+        return setMessage({ ok: false, text: done ? `Filled in ${done}, then stopped: ${r.error}` : r.error })
+      }
+      done += r.words.length
+      onFilled(r.words)
+    }
+    setBusy(false)
+    setMessage({ ok: true, text: `Done: filled in ${done} word${done === 1 ? '' : 's'}. Check them in the list below; open a word to see its example.` })
+  }
+
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+      {missing.length > 0 && (
+        <>
+          <p className="text-sm"><b>{missing.length} word{missing.length === 1 ? '' : 's'}</b> {missing.length === 1 ? 'has' : 'have'} no meaning or example yet.</p>
+          <p className="text-xs text-muted">The AI writes a short definition{explainLang === 'id' ? ' with the Indonesian word' : ''} and an example, using the sentence you saved it from to pick the right sense. It only fills what is empty.</p>
+          <button type="button" onClick={fill} disabled={busy} className="h-11 self-start rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Working…' : 'Fill in with AI'}</button>
+        </>
+      )}
+      {message && <p role="status" className={`text-sm ${message.ok ? 'text-good' : 'text-bad'}`}>{message.text}</p>}
     </section>
   )
 }
@@ -167,7 +226,7 @@ function WordRow({ word: w, onDeleted }: { word: Word; onDeleted: () => void }) 
     <details className="group rounded-xl border border-line">
       <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm"><strong>{w.word}</strong>{w.meaning && <span className="text-muted"> · {w.meaning}</span>}</p>
+          <p className="truncate text-sm"><strong>{w.word}</strong>{w.meaning ? <span className="text-muted"> · {w.meaning}</span> : <span className="text-xs text-warn"> · no meaning yet</span>}</p>
         </div>
         <span className={`flex-none text-xs ${isDue(w.due_at) ? 'font-semibold text-brand' : 'text-muted'}`}>{dueLabel(w.due_at)}</span>
       </summary>

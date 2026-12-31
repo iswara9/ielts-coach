@@ -50,7 +50,7 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
-      <main className={`mx-auto w-full flex-1 px-5 pt-7 pb-6 lg:px-10 lg:pt-10 ${pathname.startsWith('/practice/reading/set/') ? 'max-w-6xl' : 'max-w-2xl'}`}>
+      <main className={`mx-auto w-full flex-1 px-5 pt-7 pb-6 lg:px-10 lg:pt-10 ${pathname.startsWith('/practice/reading/set/') || pathname.startsWith('/practice/mock/') ? 'max-w-6xl' : 'max-w-2xl'}`}>
         <Outlet />
       </main>
     </div>
